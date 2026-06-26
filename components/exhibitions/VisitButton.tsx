@@ -1,0 +1,113 @@
+"use client"
+
+import { useState } from "react"
+import { usePathname } from "next/navigation"
+import type { Visit, Review } from "@/types/database"
+import { deregisterVisitAction } from "@/app/exhibitions/[id]/actions"
+
+interface Props {
+  exhibitionId: string
+  userId: string | null
+  visit: Visit | null
+  formOpen: boolean
+  onFormOpenChange: (open: boolean) => void
+  onVisitChange: (visit: Visit | null) => void
+  onReviewsChange: (reviews: Review[]) => void
+}
+
+export default function VisitButton({
+  exhibitionId,
+  userId,
+  visit,
+  formOpen,
+  onFormOpenChange,
+  onVisitChange,
+  onReviewsChange,
+}: Props) {
+  const [removeLoading, setRemoveLoading] = useState(false)
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false)
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const pathname = usePathname()
+
+  function handleClick() {
+    if (!userId) {
+      window.location.href = `/login?next=${encodeURIComponent(pathname)}`
+      return
+    }
+    if (visit) {
+      setShowRemoveConfirm(true)
+    } else {
+      onFormOpenChange(!formOpen)
+    }
+  }
+
+  async function handleDeregister() {
+    if (!visit) return
+    setRemoveLoading(true)
+    setErrorMsg(null)
+
+    const result = await deregisterVisitAction(exhibitionId, visit.id)
+    setRemoveLoading(false)
+
+    if (result.error) {
+      setErrorMsg(result.error)
+      setShowRemoveConfirm(false)
+      return
+    }
+
+    onVisitChange(null)
+    if (result.reviews) onReviewsChange(result.reviews)
+    setShowRemoveConfirm(false)
+  }
+
+  return (
+    <>
+      {/* 解除確認モーダル */}
+      {showRemoveConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+            <h2 className="font-bold text-base mb-2">「行った」を解除しますか？</h2>
+            <p className="text-sm text-gray-600 mb-6">
+              「行った」の記録と口コミ情報が削除されます。よろしいですか？
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowRemoveConfirm(false)}
+                disabled={removeLoading}
+                className="flex-1 border border-gray-300 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+              >
+                解除しない
+              </button>
+              <button
+                onClick={handleDeregister}
+                disabled={removeLoading}
+                className="flex-1 bg-red-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
+              >
+                {removeLoading ? "削除中..." : "OK（解除する）"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1">
+        <button
+          onClick={handleClick}
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+            visit
+              ? "bg-gray-900 text-white hover:bg-gray-700"
+              : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+          }`}
+        >
+          {visit ? "✓ 行った" : "行った"}
+        </button>
+
+        {visit?.visited_date && (
+          <p className="text-xs text-gray-500 px-1">{visit.visited_date} 訪問</p>
+        )}
+
+        {errorMsg && <p className="text-xs text-red-500">{errorMsg}</p>}
+      </div>
+    </>
+  )
+}

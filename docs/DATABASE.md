@@ -1,0 +1,233 @@
+# データベース設計 — アートめぐり
+
+## 概要
+
+Supabase (PostgreSQL) を使用。全テーブルで Row Level Security (RLS) を有効化。
+
+---
+
+## ER 図
+
+```
+auth.users (Supabase 管理)
+    │
+    ├─── profiles (1:1)
+    │
+    ├─── visits ──────────── exhibitions ──── museums
+    │                              │
+    ├─── wishlists ────────────────┤
+    │                              │
+    ├─── reviews ──────────────────┤
+    │        │                     └─── exhibition_tags ─── tags
+    │        │
+    └─── review_likes ─── reviews
+```
+
+---
+
+## テーブル定義
+
+### `museums` — 美術館マスタ
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK, DEFAULT gen_random_uuid() | |
+| `name` | TEXT | NOT NULL | 美術館名 |
+| `name_kana` | TEXT | | 読み仮名 |
+| `prefecture` | TEXT | NOT NULL | 都道府県 |
+| `city` | TEXT | | 市区町村 |
+| `address` | TEXT | | 番地以降の住所 |
+| `latitude` | DECIMAL(10,8) | | 緯度 |
+| `longitude` | DECIMAL(11,8) | | 経度 |
+| `url` | TEXT | | 公式 URL |
+| `phone` | TEXT | | 電話番号 |
+| `description` | TEXT | | 説明文 |
+| `image_url` | TEXT | | 外観写真 URL |
+| `opening_hours` | TEXT | | 営業時間テキスト |
+| `created_at` | TIMESTAMPTZ | DEFAULT NOW() | |
+| `updated_at` | TIMESTAMPTZ | DEFAULT NOW() | トリガーで自動更新 |
+
+---
+
+### `exhibitions` — 展覧会
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK | |
+| `museum_id` | UUID | FK → museums(id) ON DELETE CASCADE, NOT NULL | |
+| `title` | TEXT | NOT NULL | 展覧会タイトル |
+| `title_sub` | TEXT | | サブタイトル |
+| `description` | TEXT | | 説明文 |
+| `start_date` | DATE | NOT NULL | 開始日 |
+| `end_date` | DATE | NOT NULL | 終了日 |
+| `admission_info` | TEXT | | 入場料テキスト |
+| `admission_fee_adult` | INTEGER | | 一般料金（円） |
+| `official_url` | TEXT | | 公式 URL |
+| `poster_image_url` | TEXT | | ポスター画像 URL |
+| `wishlist_count` | INTEGER | DEFAULT 0 | 行きたい数（トリガーで自動同期） |
+| `created_at` | TIMESTAMPTZ | | |
+| `updated_at` | TIMESTAMPTZ | | トリガーで自動更新 |
+
+> **注意:** 初期スキーマには `status` カラム（'upcoming'/'ongoing'/'ended'）があったが、DB から削除済み。アプリ側では `start_date`/`end_date` と現在日付を比較して動的計算する。
+
+---
+
+### `profiles` — ユーザープロフィール
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK, FK → auth.users(id) ON DELETE CASCADE | Supabase 認証 UID と一致 |
+| `username` | TEXT | UNIQUE, NOT NULL | ユーザー名（ログイン ID 的役割） |
+| `display_name` | TEXT | | 表示名（ニックネーム） |
+| `avatar_url` | TEXT | | アバター画像 URL |
+| `bio` | TEXT | | 自己紹介文 |
+| `created_at` | TIMESTAMPTZ | | |
+| `updated_at` | TIMESTAMPTZ | | |
+
+> **未実装:** `display_name` / `bio` の編集フォームは未実装。マイページでは表示のみ。
+
+---
+
+### `visits` — 訪問記録
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK | |
+| `user_id` | UUID | FK → profiles(id) ON DELETE CASCADE, NOT NULL | |
+| `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE, NOT NULL | |
+| `visited_date` | DATE | | 訪問日 |
+| `created_at` | TIMESTAMPTZ | | |
+| `updated_at` | TIMESTAMPTZ | | |
+| | | UNIQUE (user_id, exhibition_id) | 1ユーザー1展覧会1件 |
+
+---
+
+### `reviews` — 口コミ
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK | |
+| `user_id` | UUID | FK → profiles(id) ON DELETE CASCADE, NOT NULL | |
+| `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE, NOT NULL | |
+| `body` | TEXT | NOT NULL | 感想テキスト（空文字許容） |
+| `tags` | TEXT[] | | 選択したタグ配列 |
+| `visit_time` | TEXT | | 入場時間帯（ラジオ選択値） |
+| `entry_wait` | TEXT | | 入場待ち（ラジオ選択値） |
+| `comfort` | TEXT | | 快適さ（ラジオ選択値） |
+| `is_holiday` | BOOLEAN | | 訪問日が土日祝なら true。NULL = 旧データ（判定前） |
+| `likes_count` | INTEGER | DEFAULT 0 | いいね数（トリガーで自動同期） |
+| `created_at` | TIMESTAMPTZ | | |
+| `updated_at` | TIMESTAMPTZ | | |
+| | | UNIQUE (user_id, exhibition_id) | 1ユーザー1展覧会1件 |
+
+> **FK について:** `reviews.user_id` は `profiles(id)` を参照している。PostgREST JOIN（`profile:profiles(*)`）が使えるため、`fetchReviews()` は1クエリでレビューとプロフィールを同時取得する（`app/exhibitions/[id]/actions.ts`）。
+
+---
+
+### `wishlists` — 行きたいリスト
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK | |
+| `user_id` | UUID | FK → profiles(id) ON DELETE CASCADE, NOT NULL | |
+| `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE, NOT NULL | |
+| `created_at` | TIMESTAMPTZ | | |
+| | | UNIQUE (user_id, exhibition_id) | |
+
+---
+
+### `review_likes` — 口コミへのいいね
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK | |
+| `user_id` | UUID | FK → profiles(id) ON DELETE CASCADE, NOT NULL | |
+| `review_id` | UUID | FK → reviews(id) ON DELETE CASCADE, NOT NULL | |
+| `created_at` | TIMESTAMPTZ | | |
+| | | UNIQUE (user_id, review_id) | 1ユーザー1口コミ1いいね |
+
+> **UI 未実装:** DB スキーマ・RLS・いいね数トリガー（`trg_sync_review_likes_count`）は定義済みだが、フロントエンドのいいね機能は未実装。`reviews.likes_count` カラムも存在するが UI には表示されていない。
+
+---
+
+### `tags` / `exhibition_tags` — タグ（多対多）
+
+**tags**
+
+| カラム | 型 | 制約 |
+|--------|-----|------|
+| `id` | UUID | PK |
+| `name` | TEXT | UNIQUE, NOT NULL |
+| `slug` | TEXT | UNIQUE, NOT NULL |
+| `created_at` | TIMESTAMPTZ | |
+
+**exhibition_tags** (中間テーブル)
+
+| カラム | 型 | 制約 |
+|--------|-----|------|
+| `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE |
+| `tag_id` | UUID | FK → tags(id) ON DELETE CASCADE |
+| | | PRIMARY KEY (exhibition_id, tag_id) |
+
+---
+
+## Row Level Security (RLS) ポリシー
+
+| テーブル | SELECT | INSERT | UPDATE | DELETE |
+|---------|--------|--------|--------|--------|
+| museums | 全員 | ログイン済み | ログイン済み | ログイン済み |
+| exhibitions | 全員 | ログイン済み | ログイン済み | ログイン済み |
+| profiles | 全員 | 本人のみ | 本人のみ | — |
+| visits | 本人のみ | 本人のみ | 本人のみ | 本人のみ |
+| reviews | 全員 | 本人のみ | 本人のみ | 本人のみ |
+| wishlists | 本人のみ | 本人のみ | — | 本人のみ |
+| review_likes | 全員 | 本人のみ | — | 本人のみ |
+| tags | 全員 | — | — | — |
+| exhibition_tags | 全員 | — | — | — |
+
+> **注意:** `visits` / `reviews` / `wishlists` への INSERT・UPDATE は、クライアント側の Supabase クライアント経由では RLS が意図通り動かない場合がある（Anon キーでの Cookie 認証の挙動）。これらの操作はすべて **Server Action 経由**で行うこと。
+
+---
+
+## 自動同期トリガー一覧
+
+| トリガー名 | テーブル | タイミング | 処理 |
+|-----------|---------|----------|------|
+| `trg_museums_updated_at` | museums | BEFORE UPDATE | `updated_at` を現在時刻に更新 |
+| `trg_exhibitions_updated_at` | exhibitions | BEFORE UPDATE | 同上 |
+| `trg_profiles_updated_at` | profiles | BEFORE UPDATE | 同上 |
+| `trg_visits_updated_at` | visits | BEFORE UPDATE | 同上 |
+| `trg_reviews_updated_at` | reviews | BEFORE UPDATE | 同上 |
+| `trg_sync_review_likes_count` | review_likes | AFTER INSERT/DELETE | `reviews.likes_count` を ±1 更新 |
+| `trg_sync_exhibition_wishlist_count` | wishlists | AFTER INSERT/DELETE | `exhibitions.wishlist_count` を ±1 更新 |
+
+---
+
+## マイグレーションファイル一覧
+
+| ファイル | 内容 |
+|---------|------|
+| `001_initial_schema.sql` | 全テーブル・インデックス・`updated_at` トリガーの作成 |
+| `002_rls_policies.sql` | RLS ポリシー・`sync_review_likes_count` トリガー・`refresh_exhibition_status` 関数 |
+| `003_fix_user_id_fk.sql` | visits/wishlists/reviews/review_likes の `user_id` FK を `profiles(id)` → `auth.users(id)` に変更（後に 010 で再変更） |
+| `004_storage_setup.sql` | Storage バケット `exhibition-images` の作成とポリシー設定 |
+| `005_admin_write_policies.sql` | museums/exhibitions/exhibition_tags/tags への書き込みポリシーを追加 |
+| `006_add_museum_opening_hours.sql` | `museums.opening_hours` カラム追加 |
+| `007_wishlist_count.sql` | `exhibitions.wishlist_count` カラム追加・バックフィル・同期トリガー作成 |
+| `008_cleanup.sql` | 手動マイグレーションの正式化・不要カラム削除（has_spoiler / visits.rating / exhibitions.status） |
+| `009_profile_trigger.sql` | `auth.users` INSERT 時に `profiles` を自動作成する DB トリガー（`on_auth_user_created`） |
+| `010_fk_to_profiles.sql` | reviews/visits/wishlists/review_likes の `user_id` FK を `auth.users(id)` → `profiles(id)` に変更 |
+
+---
+
+## Supabase Storage
+
+**バケット:** `exhibition-images`
+
+| 設定 | 値 |
+|------|-----|
+| 公開/非公開 | 公開 |
+| ファイルサイズ上限 | 5MB |
+| 許可 MIME タイプ | image/jpeg, image/png, image/webp |
+| アップロード権限 | 認証済みユーザー |
+| 閲覧権限 | 全員 |
