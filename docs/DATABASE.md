@@ -12,7 +12,9 @@ Supabase (PostgreSQL) を使用。全テーブルで Row Level Security (RLS) �
 auth.users (Supabase 管理)
     │
     ├─── profiles (1:1)
-    │
+    │        │
+    │        ├─── museum_follows ── museums
+    │        │
     ├─── visits ──────────── exhibitions ──── museums
     │                              │
     ├─── wishlists ────────────────┤
@@ -64,11 +66,25 @@ auth.users (Supabase 管理)
 | `admission_fee_adult` | INTEGER | | 一般料金（円） |
 | `official_url` | TEXT | | 公式 URL |
 | `poster_image_url` | TEXT | | ポスター画像 URL |
+| `ai_editorial` | JSONB | | AI生成編集部コメント（`AiEditorial` 型の構造） |
+| `ai_editorial_updated_at` | TIMESTAMPTZ | | AI コメント最終生成日時 |
 | `wishlist_count` | INTEGER | DEFAULT 0 | 行きたい数（トリガーで自動同期） |
 | `created_at` | TIMESTAMPTZ | | |
 | `updated_at` | TIMESTAMPTZ | | トリガーで自動更新 |
 
 > **注意:** 初期スキーマには `status` カラム（'upcoming'/'ongoing'/'ended'）があったが、DB から削除済み。アプリ側では `start_date`/`end_date` と現在日付を比較して動的計算する。
+
+**`ai_editorial` カラムの JSON 構造（`AiEditorial` 型）:**
+
+```typescript
+{
+  overview: string           // 展覧会概要（200字程度）
+  highlights: string[]       // 見どころリスト（最大3件）
+  artist_intro: string | null  // アーティスト紹介（グループ展は null）
+  generated_at: string       // 生成日時（ISO 8601）
+  search_queries: string[]   // Tavily 検索に使用したクエリ
+}
+```
 
 ---
 
@@ -81,10 +97,13 @@ auth.users (Supabase 管理)
 | `display_name` | TEXT | | 表示名（ニックネーム） |
 | `avatar_url` | TEXT | | アバター画像 URL |
 | `bio` | TEXT | | 自己紹介文 |
+| `prefecture` | TEXT | | 居住都道府県 |
+| `role` | TEXT | NOT NULL, DEFAULT 'user', CHECK IN ('user','admin') | ユーザーロール |
 | `created_at` | TIMESTAMPTZ | | |
 | `updated_at` | TIMESTAMPTZ | | |
 
 > **編集:** `display_name` / `bio` はマイページの「プロフィールを編集」パネルから変更できる（`updateProfileAction` Server Action 経由）。`username` は変更不可。
+> **role カラム:** デフォルトは `'user'`。管理機能を利用するには `'admin'` への手動変更が必要。DB の `is_admin()` 関数が RLS で参照する。
 
 ---
 
@@ -109,7 +128,9 @@ auth.users (Supabase 管理)
 | `id` | UUID | PK | |
 | `user_id` | UUID | FK → profiles(id) ON DELETE CASCADE, NOT NULL | |
 | `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE, NOT NULL | |
-| `body` | TEXT | NOT NULL | 感想テキスト（空文字許容） |
+| `body` | TEXT | NOT NULL | 感想テキスト（空文字許容）。`body_public=false` のとき他ユーザーには非公開 |
+| `favorite` | TEXT | | 私のお気に入りメモ（非公開。`body_public=true` のとき公開） |
+| `body_public` | BOOLEAN | NOT NULL, DEFAULT false | 感想（`body`・`favorite`）の公開フラグ |
 | `tags` | TEXT[] | | 選択したタグ配列 |
 | `visit_time` | TEXT | | 滞在時間（ラジオ選択値: 1時間未満 / 1〜2時間 / 2時間以上） |
 | `entry_wait` | TEXT | | 混雑感（ラジオ選択値: すいてた / 普通 / 混んでた） |
@@ -150,6 +171,20 @@ auth.users (Supabase 管理)
 
 ---
 
+### `museum_follows` — 美術館フォロー
+
+| カラム | 型 | 制約 | 説明 |
+|--------|-----|------|------|
+| `id` | UUID | PK, DEFAULT gen_random_uuid() | |
+| `user_id` | UUID | FK → auth.users(id) ON DELETE CASCADE, NOT NULL | |
+| `museum_id` | UUID | FK → museums(id) ON DELETE CASCADE, NOT NULL | |
+| `created_at` | TIMESTAMPTZ | NOT NULL, DEFAULT now() | |
+| | | UNIQUE (user_id, museum_id) | 1ユーザー1美術館1フォロー |
+
+> **RLS:** 本人のみ SELECT / INSERT / DELETE 可能。`MuseumFollowButton` コンポーネントから操作。マイページにフォロー中美術館セクションとして表示。
+
+---
+
 ### `tags` / `exhibition_tags` — タグ（多対多）
 
 **tags**
@@ -175,15 +210,18 @@ auth.users (Supabase 管理)
 
 | テーブル | SELECT | INSERT | UPDATE | DELETE |
 |---------|--------|--------|--------|--------|
-| museums | 全員 | ログイン済み | ログイン済み | ログイン済み |
-| exhibitions | 全員 | ログイン済み | ログイン済み | ログイン済み |
+| museums | 全員 | adminのみ | adminのみ | adminのみ |
+| exhibitions | 全員 | adminのみ | adminのみ | adminのみ |
 | profiles | 全員 | 本人のみ | 本人のみ | — |
 | visits | 本人のみ | 本人のみ | 本人のみ | 本人のみ |
 | reviews | 全員 | 本人のみ | 本人のみ | 本人のみ |
 | wishlists | 本人のみ | 本人のみ | — | 本人のみ |
 | review_likes | 全員 | 本人のみ | — | 本人のみ |
-| tags | 全員 | — | — | — |
-| exhibition_tags | 全員 | — | — | — |
+| museum_follows | 本人のみ | 本人のみ | — | 本人のみ |
+| tags | 全員 | adminのみ | adminのみ | adminのみ |
+| exhibition_tags | 全員 | adminのみ | — | adminのみ |
+
+> **adminチェック:** DB 関数 `is_admin()`（SECURITY DEFINER）が `profiles.role = 'admin'` かどうかを確認。`011_admin_role.sql` で定義。
 
 > **注意:** `visits` / `reviews` / `wishlists` への INSERT・UPDATE は、クライアント側の Supabase クライアント経由では RLS が意図通り動かない場合がある（Anon キーでの Cookie 認証の挙動）。これらの操作はすべて **Server Action 経由**で行うこと。
 
@@ -211,12 +249,16 @@ auth.users (Supabase 管理)
 | `002_rls_policies.sql` | RLS ポリシー・`sync_review_likes_count` トリガー・`refresh_exhibition_status` 関数 |
 | `003_fix_user_id_fk.sql` | visits/wishlists/reviews/review_likes の `user_id` FK を `profiles(id)` → `auth.users(id)` に変更（後に 010 で再変更） |
 | `004_storage_setup.sql` | Storage バケット `exhibition-images` の作成とポリシー設定 |
-| `005_admin_write_policies.sql` | museums/exhibitions/exhibition_tags/tags への書き込みポリシーを追加 |
+| `005_admin_write_policies.sql` | museums/exhibitions/exhibition_tags/tags への書き込みポリシーを追加（後に 011 で admin 専用に変更） |
 | `006_add_museum_opening_hours.sql` | `museums.opening_hours` カラム追加 |
 | `007_wishlist_count.sql` | `exhibitions.wishlist_count` カラム追加・バックフィル・同期トリガー作成 |
 | `008_cleanup.sql` | 手動マイグレーションの正式化・不要カラム削除（has_spoiler / visits.rating / exhibitions.status） |
 | `009_profile_trigger.sql` | `auth.users` INSERT 時に `profiles` を自動作成する DB トリガー（`on_auth_user_created`） |
 | `010_fk_to_profiles.sql` | reviews/visits/wishlists/review_likes の `user_id` FK を `auth.users(id)` → `profiles(id)` に変更 |
+| `011_admin_role.sql` | `profiles.role` カラム追加・`is_admin()` 関数作成・museums/exhibitions/tags 書き込みポリシーを admin 専用に変更 |
+| `012_add_profile_prefecture.sql` | `profiles.prefecture` カラム追加・`handle_new_user` トリガー関数更新 |
+| `20260714_museum_follows.sql` | `museum_follows` テーブル作成・RLS ポリシー設定 |
+| `20260715_add_ai_editorial.sql` | `exhibitions.ai_editorial`（JSONB）・`exhibitions.ai_editorial_updated_at` カラム追加 |
 
 ---
 

@@ -12,6 +12,23 @@
 | 地図 | Google Maps JS API | — |
 | 言語 | TypeScript | 5.x |
 | トースト通知 | react-hot-toast | — |
+| AI 文章生成 | Anthropic Claude (`claude-sonnet-5`) | — |
+| AI 用 Web 検索 | Tavily Search API | — |
+
+### デザイントークン
+
+`app/globals.css` で CSS カスタムプロパティを定義し、Tailwind 4 の `@theme inline` でユーティリティクラスとして使用可能にしている。`tailwind.config.ts` は存在しない。
+
+| CSS 変数 | Tailwind クラス | 値 | 説明 |
+|---------|---------------|-----|------|
+| `--background` | `bg-background` | `#F8F8F8` | ページ背景 |
+| `--foreground` | `text-foreground` | `#0E0E0D` | 本文テキスト |
+| `--terracotta` | `text-terracotta` / `bg-terracotta` | `#3C4188` | アクセントカラー（リンク・ボタン） |
+| `--gold` | `text-gold` / `border-gold` | `#C8960A` | 見出し左ボーダー・アイコン |
+| `--warm-muted` | `text-warm-muted` | `#888888` | 補足テキスト |
+| `--warm-border` | `border-warm-border` | `#D8D8D8` | 区切り線・カード枠 |
+| `--forest` | `text-forest` | `#3A6B52` | 開催中バッジ等 |
+| `--crimson` | `text-crimson` | `#9B1C2E` | 土日祝表示等 |
 
 ---
 
@@ -42,48 +59,69 @@ art-exhibition-portal/
 │   │   └── actions.ts            # Server Actions（プロフィール・メール変更）
 │   ├── reviews/
 │   │   └── actions.ts            # Server Actions（いいねトグル: toggleLikeAction）
-│   ├── admin/                    # 管理ページ
+│   ├── admin/                    # 管理ページ（adminロール必須）
 │   │   ├── page.tsx
 │   │   ├── exhibitions/page.tsx
-│   │   └── museums/page.tsx
+│   │   ├── museums/page.tsx
+│   │   └── editorial/            # 編集部コメント管理
+│   │       ├── page.tsx
+│   │       └── GenerateButton.tsx
+│   ├── users/
+│   │   └── [username]/page.tsx   # ユーザー公開プロフィール
 │   └── api/
 │       ├── places/route.ts       # Google Places API プロキシ
-│       └── ogp/route.ts          # OGP 取得エンドポイント
+│       ├── ogp/route.ts          # OGP 取得エンドポイント
+│       └── exhibitions/[id]/generate-editorial/route.ts  # AI編集部コメント生成
 │
 ├── components/
 │   ├── exhibitions/              # 展覧会関連コンポーネント
 │   │   ├── ExhibitionCard.tsx
-│   │   ├── ExhibitionFilters.tsx         # フィルタ（キーワード・日付・都道府県・ステータス・ソートピル）
+│   │   ├── ExhibitionGrid.tsx           # 展覧会カードグリッド
+│   │   ├── ExhibitionFilters.tsx        # フィルタ（キーワード・日付・都道府県・ステータス・ソートピル）
 │   │   ├── ExhibitionStatusBadge.tsx
 │   │   ├── ExhibitionActionsClient.tsx  # 「行った」「行きたい」状態管理（Client）
 │   │   ├── VisitButton.tsx              # 「行った」ボタン（Client）
 │   │   ├── VisitRegistrationForm.tsx    # 「行った」登録フォーム（Client）
-│   │   └── WishlistButton.tsx           # 「行きたい」ボタン・トースト通知（Client）
+│   │   ├── WishlistButton.tsx           # 「行きたい」ボタン・トースト通知（Client）
+│   │   ├── ShareButtons.tsx             # SNSシェアボタン（Client）
+│   │   └── DatePickerModal.tsx          # 日付選択モーダル（Client）
 │   ├── home/
 │   │   ├── HomeSearchBar.tsx            # トップページ検索バー — キーワード・日付・都道府県の3軸（Client）
-│   │   ├── DatePickerModal.tsx          # 日付選択モーダル（Client）
+│   │   ├── AreaFilterBar.tsx            # エリア（地方）絞り込みバー（Client）
 │   │   └── PrefectureModal.tsx          # 都道府県選択モーダル（Client）
 │   ├── museums/
 │   │   ├── MuseumRegionNav.tsx
-│   │   └── MuseumMapView.tsx            # Google Maps（Client）
+│   │   ├── MuseumMapView.tsx            # Google Maps（Client）
+│   │   └── MuseumFollowButton.tsx       # 美術館フォローボタン（Client）
 │   ├── mypage/
-│   │   └── ProfileSection.tsx           # プロフィール表示・編集パネル（Client）
+│   │   ├── ProfileSection.tsx           # プロフィール表示・編集パネル（Client）
+│   │   ├── CalendarSection.tsx          # 訪問カレンダー表示（Client）
+│   │   ├── WishlistSection.tsx          # 行きたいリスト（Client）
+│   │   └── VisitHistorySection.tsx      # 訪問記録一覧（Client）
 │   ├── reviews/
 │   │   ├── ReviewSection.tsx            # 口コミ一覧・編集フォーム（Client）
 │   │   ├── ReviewLikeButton.tsx         # いいねボタン（Client）
 │   │   └── reviewConstants.ts           # ラジオ・トグルカテゴリの定数定義
+│   ├── users/
+│   │   ├── UserProfileSection.tsx       # 他ユーザーのプロフィール表示（Client）
+│   │   └── UserVisitHistorySection.tsx  # 他ユーザーの訪問記録（公開分）（Client）
 │   └── ui/
 │       ├── Header.tsx                   # グローバルヘッダー（Server Component）
 │       ├── MobileMenu.tsx               # モバイル用ハンバーガーメニュー＋スライドドロワー（Client）
 │       ├── Breadcrumb.tsx               # パンくずナビ（展覧会詳細・美術館詳細で使用）
+│       ├── ActiveNavLink.tsx            # アクティブ状態付きナビリンク（Client）
 │       └── RadioBar.tsx                 # 共通ラジオバーコンポーネント
 │
 ├── lib/
 │   ├── supabase/
 │   │   ├── server.ts            # サーバー側 Supabase クライアント（Cookie 認証）
 │   │   ├── client.ts            # ブラウザ側 Supabase クライアント
+│   │   ├── admin.ts             # サービスロールクライアント（RLS バイパス。サーバー専用）
 │   │   └── middleware.ts        # 認証ガード（ルートリダイレクト）
-│   └── holidays.ts              # 日本の祝日判定ユーティリティ
+│   ├── holidays.ts              # 日本の祝日判定ユーティリティ
+│   ├── regions.ts               # 地方区分定義ユーティリティ
+│   └── types/
+│       └── action-result.ts     # Server Action 戻り値の共通型
 │
 ├── types/
 │   ├── database.ts              # ドメイン型（joined フィールド含む）
@@ -102,21 +140,23 @@ art-exhibition-portal/
 
 ## ページ一覧
 
-| URL | ファイル | 種別 | 機能概要 |
-|-----|---------|------|---------|
-| `/` | `app/page.tsx` | Server | 検索バー・注目展示・新着口コミ |
-| `/about` | `app/about/page.tsx` | Server | サイト紹介ページ |
-| `/exhibitions` | `app/exhibitions/page.tsx` | Server | 展覧会一覧・フィルタ・キーワード検索 |
-| `/exhibitions/[id]` | `app/exhibitions/[id]/page.tsx` | Server | 展覧会詳細 |
-| `/museums` | `app/museums/page.tsx` | Server | 美術館一覧 |
-| `/museums/[id]` | `app/museums/[id]/page.tsx` | Server | 美術館詳細 |
-| `/museums/map` | `app/museums/map/page.tsx` | Server | 美術館マップ |
-| `/mypage` | `app/mypage/page.tsx` | Server | マイページ（認証必須） |
-| `/admin` | `app/admin/page.tsx` | Server | 管理メニュー（認証必須） |
-| `/admin/exhibitions` | `app/admin/exhibitions/page.tsx` | Server | 展覧会登録 |
-| `/admin/museums` | `app/admin/museums/page.tsx` | Server | 美術館登録 |
-| `/login` | `app/(auth)/login/page.tsx` | Client | ログイン |
-| `/register` | `app/(auth)/register/page.tsx` | Client | 新規登録 |
+| URL | ファイル | 種別 | 機能概要 | 認証要件 |
+|-----|---------|------|---------|---------|
+| `/` | `app/page.tsx` | Server | 検索バー・注目展示・新着口コミ | 不要 |
+| `/about` | `app/about/page.tsx` | Server | サイト紹介ページ | 不要 |
+| `/exhibitions` | `app/exhibitions/page.tsx` | Server | 展覧会一覧・フィルタ・キーワード検索 | 不要 |
+| `/exhibitions/[id]` | `app/exhibitions/[id]/page.tsx` | Server | 展覧会詳細 | 一部機能のみ |
+| `/museums` | `app/museums/page.tsx` | Server | 美術館一覧 | 不要 |
+| `/museums/[id]` | `app/museums/[id]/page.tsx` | Server | 美術館詳細 | 不要 |
+| `/museums/map` | `app/museums/map/page.tsx` | Server | 美術館マップ | 不要 |
+| `/mypage` | `app/mypage/page.tsx` | Server | マイページ（プロフィール・訪問記録・カレンダー・行きたい・フォロー中美術館） | ログイン必須 |
+| `/users/[username]` | `app/users/[username]/page.tsx` | Server | ユーザー公開プロフィール（訪問記録の公開分のみ表示） | 不要 |
+| `/admin` | `app/admin/page.tsx` | Server | 管理メニュー | adminロール必須 |
+| `/admin/exhibitions` | `app/admin/exhibitions/page.tsx` | Server | 展覧会登録 | adminロール必須 |
+| `/admin/museums` | `app/admin/museums/page.tsx` | Server | 美術館登録 | adminロール必須 |
+| `/admin/editorial` | `app/admin/editorial/page.tsx` | Server | AI編集部コメント管理 | adminロール必須 |
+| `/login` | `app/(auth)/login/page.tsx` | Client | ログイン | 不要 |
+| `/register` | `app/(auth)/register/page.tsx` | Client | 新規登録 | 不要 |
 
 ---
 
@@ -247,9 +287,10 @@ return rows.map(r => ({ ...r, liked_by_me: likedSet.has(r.id) }))
 
 `middleware.ts` → `lib/supabase/middleware.ts` が全リクエストをインターセプト。
 
-- **保護対象:** `/mypage/**`, `/admin/**`
+- **保護対象:** `/mypage/**`, `/admin/**`（ミドルウェアは認証の有無のみ確認）
 - **未認証時の動作:** `/login?next=<元のパス>` へリダイレクト
 - **Cookie 同期:** `updateSession()` が Supabase のセッション Cookie を常に最新に保つ
+- **adminロールチェック:** `/admin` 配下の各ページが Server Component 内で `profiles.role === "admin"` を確認。admin 以外は `/` へリダイレクト
 
 ---
 
@@ -263,9 +304,10 @@ types/supabase.ts    ← Supabase クライアントに渡す型（生の DB ス
 types/database.ts    ← アプリ内で使うドメイン型
                         joinedフィールド (museum?, profile?, tags?) を含む
                         ページ・コンポーネントで import
+                        AiEditorial 型・ExhibitionStatus 型もここで定義
 ```
 
-DB スキーマ変更時は両方の更新が必要。
+DB スキーマ変更時は両方の更新が必要。`types/supabase.ts` は低レベルのクエリ型、`types/database.ts` はアプリ層のドメイン型として使い分ける。
 
 ---
 
@@ -279,3 +321,5 @@ DB スキーマ変更時は両方の更新が必要。
 | Google Maps JS API | マップ表示 | `components/museums/MuseumMapView.tsx` |
 | Google Places API | 美術館情報検索・詳細取得 | `app/api/places/route.ts`・`scripts/` |
 | Google Geocoding API | 住所→座標変換 | `scripts/fix-missing-coordinates.ts` |
+| Anthropic Claude API | AI編集部コメント生成 | `app/api/exhibitions/[id]/generate-editorial/route.ts` |
+| Tavily Search API | AI生成用 Web 検索 | `app/api/exhibitions/[id]/generate-editorial/route.ts` |

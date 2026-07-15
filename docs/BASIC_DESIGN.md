@@ -35,8 +35,9 @@
 
 | ユーザー種別 | 利用できる機能 |
 |------------|-------------|
-| 未ログイン | 展覧会一覧・詳細の閲覧、美術館一覧・詳細の閲覧、マップ表示 |
-| ログイン済み | 上記に加え、「行った」登録・口コミ投稿・「行きたい」登録・マイページ・管理機能 |
+| 未ログイン | 展覧会一覧・詳細の閲覧、美術館一覧・詳細の閲覧、マップ表示、ユーザー公開プロフィール閲覧 |
+| ログイン済み（role=user） | 上記に加え、「行った」登録・口コミ投稿・「行きたい」登録・美術館フォロー・マイページ |
+| 管理者（role=admin） | 上記に加え、展覧会・美術館の登録・AI編集部コメント生成 |
 
 ---
 
@@ -205,13 +206,16 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 | `/` | トップ | 不要 | 検索バー・注目展示・新着口コミ |
 | `/about` | サイト紹介 | 不要 | アートめぐりの説明・立ち上げ経緯・今後の展望 |
 | `/exhibitions` | 展覧会一覧 | 不要 | 展覧会の検索・絞り込み（キーワード・日付・都道府県・ステータス・ソート） |
-| `/exhibitions/[id]` | 展覧会詳細 | 一部機能のみ | 詳細情報・口コミ閲覧・いいね・行った/行きたい登録 |
+| `/exhibitions/[id]` | 展覧会詳細 | 一部機能のみ | 詳細情報・AI編集部コメント・口コミ閲覧・いいね・行った/行きたい登録 |
 | `/museums` | 美術館一覧 | 不要 | 地方別の美術館一覧 |
-| `/museums/[id]` | 美術館詳細 | 不要 | 美術館情報・開催展覧会 |
+| `/museums/[id]` | 美術館詳細 | 不要 | 美術館情報・開催展覧会・フォローボタン |
 | `/museums/map` | 美術館マップ | 不要 | 地図上での美術館表示 |
-| `/mypage` | マイページ | 必要 | プロフィール編集・訪問記録・行きたいリスト |
-| `/admin/exhibitions` | 展覧会登録 | 必要 | 展覧会の新規登録フォーム |
-| `/admin/museums` | 美術館登録 | 必要 | 美術館の新規登録フォーム |
+| `/mypage` | マイページ | ログイン必須 | プロフィール編集・訪問記録・カレンダー・行きたいリスト・フォロー中美術館 |
+| `/users/[username]` | ユーザープロフィール | 不要 | 他ユーザーの公開プロフィール・訪問記録（公開分） |
+| `/admin` | 管理メニュー | adminロール必須 | 管理機能へのナビゲーション |
+| `/admin/exhibitions` | 展覧会登録 | adminロール必須 | 展覧会の新規登録フォーム |
+| `/admin/museums` | 美術館登録 | adminロール必須 | 美術館の新規登録フォーム |
+| `/admin/editorial` | 編集部コメント管理 | adminロール必須 | AI解説文の生成・再生成 |
 | `/login` | ログイン | 不要 | メール・パスワードでログイン |
 | `/register` | 新規登録 | 不要 | アカウント作成 |
 
@@ -230,7 +234,11 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
   ├── マップ(/museums/map)
   │     └── 美術館詳細(/museums/[id])
   ├── マイページ(/mypage)  ← 未ログインなら /login にリダイレクト
-  └── 管理(/admin)         ← 未ログインなら /login にリダイレクト
+  ├── ユーザープロフィール(/users/[username])
+  └── 管理(/admin)         ← 未ログインなら /login、非adminなら / にリダイレクト
+        ├── 展覧会登録(/admin/exhibitions)
+        ├── 美術館登録(/admin/museums)
+        └── 編集部コメント管理(/admin/editorial)
 ```
 
 ---
@@ -630,8 +638,10 @@ app/exhibitions/[id]/page.tsx（Server Component）
 |-----------|---------------|------|
 | プロフィール | profiles | ユーザー名（@xxx）・表示名・自己紹介 |
 | 訪問数サマリー | visits + museums | 累計訪問数 / 今年の訪問数 / 訪問美術館数（ユニーク） |
-| 行きたいリスト | wishlists + exhibitions + museums | ウィッシュリストの一覧（新しい順） |
-| 訪問記録 | reviews + exhibitions + museums | 口コミ本文・タグ・いいね数付きの訪問一覧 |
+| カレンダー | visits + wishlists + exhibitions | 訪問日・行きたいリストをカレンダー表示（`CalendarSection`） |
+| 行きたいリスト | wishlists + exhibitions + museums | ウィッシュリストの一覧（新しい順）（`WishlistSection`）。件数 0 の場合は非表示 |
+| フォロー中の美術館 | museum_follows + museums | フォロー中の美術館一覧。件数 0 の場合は非表示 |
+| 訪問記録 | visits + reviews + exhibitions + museums | 口コミ本文・タグ・いいね数付きの訪問一覧（`VisitHistorySection`） |
 
 **プロフィール編集パネル（ProfileSection）:**
 「プロフィールを編集」ボタンを押すと `divide-y` で区切られた3段構成のパネルが展開する。
@@ -647,18 +657,18 @@ app/exhibitions/[id]/page.tsx（Server Component）
 - 訪問記録セクションには「行った」に紐づく口コミのみ表示（口コミなし訪問も表示）
 - 自分の口コミのいいね数は表示するが、いいねボタンは非表示（自分の口コミにはいいね不可）
 
-**行きたいリストの「残りX日」表示:**
-開催中かつ終了まで14日以内の展覧会には「残りX日」を表示します。
-
 ---
 
 ### 6.8 管理機能（/admin）
 
-**概要:** 展覧会・美術館を新規登録します。ログインユーザー全員が利用可能です（将来的には権限制限を実装予定）。
+**概要:** 展覧会・美術館を新規登録し、AI編集部コメントを管理します。`profiles.role = 'admin'` のユーザーのみ利用可能です。
 
 **関連ファイル:**
+- 管理メニュー: `app/admin/page.tsx`
 - 展覧会登録ページ: `app/admin/exhibitions/page.tsx`
 - 美術館登録ページ: `app/admin/museums/page.tsx`
+- 編集部コメント管理: `app/admin/editorial/page.tsx` + `GenerateButton.tsx`
+- AI生成 API: `app/api/exhibitions/[id]/generate-editorial/route.ts`
 
 **展覧会登録の主な機能:**
 - 展覧会の基本情報入力（タイトル・開催美術館・期間・入場料・公式URL・説明文）
@@ -670,6 +680,12 @@ app/exhibitions/[id]/page.tsx（Server Component）
 - 美術館の基本情報入力（館名・都道府県・住所・電話・URL）
 - Google Places API を利用した美術館検索と情報の自動補完
 - 緯度・経度の自動取得（マップ表示に必要）
+
+**編集部コメント管理の主な機能:**
+- 終了済みを除く展覧会を「未生成」「生成済み」に分けて一覧表示
+- 「生成」「再生成」ボタンで `POST /api/exhibitions/[id]/generate-editorial` を呼び出し
+- Tavily で Web 検索 → Claude（`claude-sonnet-5`）で解説文生成 → DB 保存
+- 生成には 10〜20 秒程度かかる
 
 ---
 
@@ -783,3 +799,4 @@ supabase
 - Supabase のセッション Cookie を検証
 - セッションがない（未ログイン）場合 → `/login?next=元のURL` にリダイレクト
 - セッションがある場合 → リクエストを通過させつつ、Cookie の有効期限を延長（`updateSession()`）
+- **adminロールチェック:** ミドルウェアは認証の有無のみ確認。ロールチェックは `/admin` 配下の各 Server Component で個別に実施（`profiles.role !== 'admin'` なら `/` にリダイレクト）

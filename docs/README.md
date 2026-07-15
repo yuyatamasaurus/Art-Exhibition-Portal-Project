@@ -15,6 +15,9 @@
 - 口コミ（タグ・感想）を投稿・共有・いいね
 - 「行きたい」リストへの登録
 - マイページで訪問履歴の確認・プロフィール編集
+- 美術館をフォローして新着展覧会をまとめて確認
+- AI（Tavily + Claude）による編集部コメント自動生成（管理者機能）
+- ユーザー公開プロフィールページ（`/users/[username]`）
 
 ---
 
@@ -56,11 +59,16 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 SUPABASE_SERVICE_ROLE_KEY=eyJ...
 GOOGLE_MAPS_API_KEY=AIza...
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+ANTHROPIC_API_KEY=sk-ant-...
+TAVILY_API_KEY=tvly-...
 ```
 
 取得先:
 - Supabase: プロジェクトの **Settings > API**
 - Google: **Cloud Console > 認証情報**
+- Anthropic: **console.anthropic.com > API Keys**
+- Tavily: **app.tavily.com > API Keys**
 
 ### 3. Supabase DB のセットアップ
 
@@ -77,6 +85,10 @@ Supabase ダッシュボードの **SQL Editor** で `supabase/migrations/` 内�
 008_cleanup.sql
 009_profile_trigger.sql
 010_fk_to_profiles.sql
+011_admin_role.sql
+012_add_profile_prefecture.sql
+20260714_museum_follows.sql
+20260715_add_ai_editorial.sql
 ```
 
 続いて `supabase/seed/seed_tags.sql` でタグのシードデータを投入。
@@ -99,6 +111,9 @@ npm run dev
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | クライアント公開 | 読み取り用 API キー |
 | `SUPABASE_SERVICE_ROLE_KEY` | サーバー限定（秘密） | スクリプト実行・RLS バイパス用 |
 | `GOOGLE_MAPS_API_KEY` | サーバー経由 | 地図表示・施設情報取得 |
+| `NEXT_PUBLIC_APP_URL` | クライアント公開 | OGP・シェアリンク生成に使用するベース URL |
+| `ANTHROPIC_API_KEY` | サーバー限定（秘密） | AI編集部コメント生成（Claude API） |
+| `TAVILY_API_KEY` | サーバー限定（秘密） | AI編集部コメント生成用 Web 検索 |
 
 ---
 

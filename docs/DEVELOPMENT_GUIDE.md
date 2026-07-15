@@ -36,14 +36,26 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...（サービスロールキー）
 # Google Cloud Console から取得
 # 有効にすべき API: Maps JavaScript API / Places API / Geocoding API
 GOOGLE_MAPS_API_KEY=AIza...
+
+# アプリのベース URL（OGP・シェアリンク生成用）
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# AI編集部コメント生成（console.anthropic.com から取得）
+ANTHROPIC_API_KEY=sk-ant-...
+
+# AI編集部コメント用 Web 検索（app.tavily.com から取得）
+TAVILY_API_KEY=tvly-...
 ```
 
 | 変数名 | 公開 | 用途 |
 |--------|------|------|
 | `NEXT_PUBLIC_SUPABASE_URL` | クライアント公開 | Supabase エンドポイント |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | クライアント公開 | 読み取り用 Anon キー |
-| `SUPABASE_SERVICE_ROLE_KEY` | サーバー限定 | スクリプト実行・RLS バイパス |
+| `SUPABASE_SERVICE_ROLE_KEY` | サーバー限定 | スクリプト実行・RLS バイパス（`lib/supabase/admin.ts`） |
 | `GOOGLE_MAPS_API_KEY` | サーバー限定 | Maps 表示・Places API |
+| `NEXT_PUBLIC_APP_URL` | クライアント公開 | OGP・SNSシェアリンクのベース URL |
+| `ANTHROPIC_API_KEY` | サーバー限定 | AI編集部コメント生成（Claude API） |
+| `TAVILY_API_KEY` | サーバー限定 | AI生成用 Web 検索 |
 
 > `GOOGLE_MAPS_API_KEY` は `app/api/places/route.ts` と `components/museums/MuseumMapView.tsx` で使用。MapView はクライアント側で読み込むため、実質クライアントに送信されることになる。本番環境では HTTP リファラー制限を設定すること。
 
@@ -81,6 +93,10 @@ supabase db push --db-url "postgresql://postgres:[password]@[host]:5432/postgres
 008_cleanup.sql
 009_profile_trigger.sql
 010_fk_to_profiles.sql
+011_admin_role.sql
+012_add_profile_prefecture.sql
+20260714_museum_follows.sql
+20260715_add_ai_editorial.sql
 ```
 
 ### 3. シードデータ
@@ -163,6 +179,18 @@ import type { Exhibition, Review, Visit } from "@/types/database"
 // Supabase クライアントの型推論は types/supabase.ts の Database 型から自動取得
 // DB スキーマ変更時は types/supabase.ts も更新が必要
 ```
+
+### Supabase クライアントの使い分け
+
+| クライアント | ファイル | 用途 |
+|------------|---------|------|
+| `createClient()` | `lib/supabase/server.ts` | Server Component・Server Action（Cookie 認証、RLS あり） |
+| `createClient()` | `lib/supabase/client.ts` | Client Component（ブラウザ用、Anon キー） |
+| `createAdminClient()` | `lib/supabase/admin.ts` | サービスロールキーで RLS をバイパス。**サーバーサイドのみ使用可**。他ユーザーのデータ読み取り（`/users/[username]`）や AI 生成 API で使用 |
+
+`createAdminClient()` はブラウザに公開しないこと（`SUPABASE_SERVICE_ROLE_KEY` を使うため）。
+
+---
 
 ### プロフィールの取得方法
 
@@ -249,6 +277,15 @@ npx ts-node --project tsconfig.json scripts/seed-museums.ts
 1. `GOOGLE_MAPS_API_KEY` が正しく設定されているか確認
 2. Google Cloud Console で「Maps JavaScript API」が有効か確認
 3. API キーに HTTP リファラー制限がある場合は `localhost` を許可リストに追加
+
+### 管理ページ（/admin）にアクセスできない
+
+ログイン済みでも `/admin` にアクセスすると `/` にリダイレクトされる場合、`profiles.role` が `'admin'` でない。
+Supabase ダッシュボードの **Table Editor > profiles** で対象ユーザーの `role` カラムを `admin` に手動変更する。
+
+### 展覧会・美術館の登録で「RLS エラー」が出る
+
+`011_admin_role.sql` で写き込みポリシーが admin 専用に変更された。`profiles.role = 'admin'` でないユーザーからの INSERT/UPDATE は拒否される。
 
 ### プロフィールが取得できない（「名無しユーザー」になる）
 
