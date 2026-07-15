@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
+import { createMuseumAction } from "./actions"
 
 const PREFECTURES = [
   "北海道", "青森県", "岩手県", "宮城県", "秋田県", "山形県", "福島県",
@@ -119,28 +119,24 @@ export default function MuseumForm() {
     setLoading(true)
     setError(null)
 
-    const supabase = createClient()
-    const { data: museum, error: insertError } = await supabase
-      .from("museums")
-      .insert({
-        name: form.name,
-        name_kana: form.name_kana || null,
-        prefecture: form.prefecture,
-        city: form.city || null,
-        address: form.address || null,
-        url: form.url || null,
-        phone: form.phone || null,
-        opening_hours: form.opening_hours || null,
-        description: form.description || null,
-        image_url: form.image_url || null,
-        latitude: form.latitude ? parseFloat(form.latitude) : null,
-        longitude: form.longitude ? parseFloat(form.longitude) : null,
-      })
-      .select()
-      .single()
+    // DB への INSERT は Server Action 経由（管理者チェック込み）
+    const result = await createMuseumAction({
+      name: form.name,
+      name_kana: form.name_kana || null,
+      prefecture: form.prefecture,
+      city: form.city || null,
+      address: form.address || null,
+      url: form.url || null,
+      phone: form.phone || null,
+      opening_hours: form.opening_hours || null,
+      description: form.description || null,
+      image_url: form.image_url || null,
+      latitude: parseFloat(form.latitude),
+      longitude: parseFloat(form.longitude),
+    })
 
-    if (insertError || !museum) {
-      setError("登録に失敗しました: " + insertError?.message)
+    if (!result.success) {
+      setError("登録に失敗しました: " + result.error)
       setLoading(false)
       return
     }

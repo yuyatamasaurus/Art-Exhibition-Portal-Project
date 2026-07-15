@@ -9,7 +9,9 @@ interface Props {
   exhibitionId: string
   userId: string | null
   visit: Visit | null
+  visitCount: number
   formOpen: boolean
+  isUpcoming?: boolean
   onFormOpenChange: (open: boolean) => void
   onVisitChange: (visit: Visit | null) => void
   onReviewsChange: (reviews: Review[]) => void
@@ -19,7 +21,9 @@ export default function VisitButton({
   exhibitionId,
   userId,
   visit,
+  visitCount,
   formOpen,
+  isUpcoming = false,
   onFormOpenChange,
   onVisitChange,
   onReviewsChange,
@@ -91,16 +95,35 @@ export default function VisitButton({
       )}
 
       <div className="flex flex-col gap-1">
-        <button
-          onClick={handleClick}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
-            visit
-              ? "bg-gray-900 text-white hover:bg-gray-700"
-              : "border border-gray-300 text-gray-700 hover:bg-gray-50"
-          }`}
-        >
-          {visit ? "✓ 行った" : "行った"}
-        </button>
+        {isUpcoming && !visit ? (
+          <button
+            disabled
+            title="この展覧会はまだ始まっていません"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm
+                       bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed"
+          >
+            📍 まだ開催前
+            {visitCount > 0 && (
+              <span className="text-xs font-normal text-gray-400">{visitCount}</span>
+            )}
+          </button>
+        ) : (
+          <button
+            onClick={handleClick}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+              visit
+                ? "bg-green-100 text-green-800 hover:bg-green-200 border border-green-300"
+                : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 hover:shadow-sm"
+            }`}
+          >
+            📍 行った
+            {visitCount > 0 && (
+              <span className={`text-xs font-normal ${visit ? "text-green-700" : "text-gray-400"}`}>
+                {visitCount}
+              </span>
+            )}
+          </button>
+        )}
 
         {visit?.visited_date && (
           <p className="text-xs text-gray-500 px-1">{visit.visited_date} 訪問</p>

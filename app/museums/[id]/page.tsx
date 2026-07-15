@@ -5,6 +5,8 @@ import type { Metadata } from "next"
 import type { Museum, Exhibition, ExhibitionStatus } from "@/types/database"
 import ExhibitionCard from "@/components/exhibitions/ExhibitionCard"
 import ExhibitionStatusBadge from "@/components/exhibitions/ExhibitionStatusBadge"
+import Breadcrumb from "@/components/ui/Breadcrumb"
+import MuseumFollowButton from "@/components/museums/MuseumFollowButton"
 
 interface Props {
   params: Promise<{ id: string }>
@@ -21,6 +23,8 @@ export default async function MuseumDetailPage({ params }: Props) {
   const { id } = await params
   const supabase = await createClient()
 
+  const { data: { user } } = await supabase.auth.getUser()
+
   const { data: rawMuseum } = await supabase
     .from("museums")
     .select("*")
@@ -29,6 +33,17 @@ export default async function MuseumDetailPage({ params }: Props) {
 
   if (!rawMuseum) notFound()
   const museum = rawMuseum as Museum
+
+  const { data: followData } = user
+    ? await (supabase
+        .from("museum_follows" as never)
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("museum_id", id)
+        .maybeSingle() as unknown as Promise<{ data: { id: string } | null }>)
+    : { data: null }
+
+  const isFollowing = !!followData
 
   const { data: rawExhibitions } = await supabase
     .from("exhibitions")
@@ -69,15 +84,20 @@ export default async function MuseumDetailPage({ params }: Props) {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <Link href="/museums" className="text-sm text-gray-400 hover:text-gray-600 mb-6 inline-block">
-        ← 美術館一覧
-      </Link>
+      <Breadcrumb crumbs={[
+        { label: "ホーム", href: "/" },
+        { label: "美術館一覧", href: "/museums" },
+        { label: museum.name },
+      ]} />
 
       {/* 名称 + 基本情報（左）/ 画像（右）の2カラムレイアウト */}
       <div className={`mb-6 ${museum.image_url ? "grid grid-cols-1 sm:grid-cols-2 gap-6 items-start" : ""}`}>
         <div>
-          {/* 名称 */}
-          <h1 className="text-2xl font-bold text-gray-900 mb-1">{museum.name}</h1>
+          {/* 名称 + フォローボタン */}
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <h1 className="text-2xl font-bold text-gray-900">{museum.name}</h1>
+            <MuseumFollowButton museumId={museum.id} initialFollowing={isFollowing} userId={user?.id ?? null} />
+          </div>
           {museum.name_kana && (
             <p className="text-sm text-gray-400 mb-4">{museum.name_kana}</p>
           )}

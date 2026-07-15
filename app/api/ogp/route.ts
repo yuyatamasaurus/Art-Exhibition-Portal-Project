@@ -91,10 +91,24 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get("url")
   if (!url) return NextResponse.json({ error: "URL is required" }, { status: 400 })
 
-  // SSRF guard
+  // SSRF guard — プロトコルとプライベートIPレンジを検証
   try {
     const p = new URL(url)
-    if (!["http:", "https:"].includes(p.protocol)) throw new Error()
+    if (!["http:", "https:"].includes(p.protocol)) throw new Error("invalid protocol")
+    const host = p.hostname
+    const privateRanges = [
+      /^localhost$/i,
+      /^127\./,
+      /^10\./,
+      /^192\.168\./,
+      /^172\.(1[6-9]|2[0-9]|3[01])\./,
+      /^169\.254\./,         // link-local (AWS metadata)
+      /^0\.0\.0\.0$/,
+      /^::1$/,
+      /^fc00:/i,
+      /^fe80:/i,
+    ]
+    if (privateRanges.some((r) => r.test(host))) throw new Error("private host")
   } catch {
     return NextResponse.json({ error: "無効なURLです" }, { status: 400 })
   }

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
 import type { Metadata } from "next"
 import MuseumRegionNav from "@/components/museums/MuseumRegionNav"
+import MuseumFollowButton from "@/components/museums/MuseumFollowButton"
 
 export const metadata: Metadata = { title: "美術館一覧" }
 
@@ -41,10 +42,21 @@ const REGIONS = [
 
 export default async function MuseumsPage() {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
   const { data: museums } = await supabase
     .from("museums")
     .select("*")
     .order("name")
+
+  let followedSet = new Set<string>()
+  if (user) {
+    const { data: followData } = await supabase
+      .from("museum_follows" as never)
+      .select("museum_id")
+      .eq("user_id", user.id) as { data: { museum_id: string }[] | null }
+    followedSet = new Set((followData ?? []).map((f) => f.museum_id))
+  }
 
   // 都道府県別にグループ化
   const grouped = (museums ?? []).reduce<Record<string, typeof museums>>((acc, m) => {
@@ -96,16 +108,22 @@ export default async function MuseumsPage() {
                 <h3 className="font-bold text-gray-500 text-sm mb-3">{pref}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {grouped[pref]?.map((museum) => (
-                    <Link
+                    <div
                       key={museum.id}
-                      href={`/museums/${museum.id}`}
-                      className="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition-shadow"
+                      className="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition-shadow flex items-center gap-2"
                     >
-                      <p className="font-medium text-sm">{museum.name}</p>
-                      {museum.address && (
-                        <p className="text-xs text-gray-400 mt-0.5">{museum.address}</p>
-                      )}
-                    </Link>
+                      <Link href={`/museums/${museum.id}`} className="flex-1 min-w-0">
+                        <p className="font-medium text-sm">{museum.name}</p>
+                        {museum.address && (
+                          <p className="text-xs text-gray-400 mt-0.5">{museum.address}</p>
+                        )}
+                      </Link>
+                      <MuseumFollowButton
+                        museumId={museum.id}
+                        initialFollowing={followedSet.has(museum.id)}
+                        userId={user?.id ?? null}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>

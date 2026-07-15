@@ -1,7 +1,7 @@
 # アートめぐり 基本設計書
 
 **対象読者:** 本システムの開発・保守を担当する開発者（システム開発の基礎知識があること）
-**最終更新:** 2026年6月
+**最終更新:** 2026年7月
 
 ---
 
@@ -49,6 +49,7 @@
 | バックエンド・DB | Supabase（PostgreSQL）| RLS（行レベルセキュリティ）を使用 |
 | 認証 | Supabase Auth | メール・パスワード認証、Cookie ベースのセッション管理 |
 | 地図 | Google Maps JavaScript API | Places API・Geocoding API も使用 |
+| トースト通知 | react-hot-toast | 「行きたい」登録・削除、訪問登録成功時などに使用 |
 | 開発言語 | TypeScript | 型定義は `types/` フォルダで管理 |
 
 ### 2.1 主要フォルダ構成
@@ -67,9 +68,10 @@ art-exhibition-portal/
 │   ├── admin/               # 管理画面（展覧会・美術館の登録）
 │   └── api/                 # APIエンドポイント（Google Places・OGP取得）
 ├── components/              # 再利用可能なUIコンポーネント
-│   ├── exhibitions/         # 展覧会関連（VisitButton、VisitRegistrationForm など）
-│   ├── reviews/             # 口コミ関連（ReviewSection など）
-│   └── ui/                  # 汎用UI（RadioBar など）
+│   ├── exhibitions/         # 展覧会関連（VisitButton、VisitRegistrationForm、ExhibitionFilters など）
+│   ├── home/                # トップページ専用（HomeSearchBar、DatePickerModal、PrefectureModal）
+│   ├── reviews/             # 口コミ関連（ReviewSection、ReviewLikeButton、reviewConstants.ts）
+│   └── ui/                  # 汎用UI（Header、MobileMenu、Breadcrumb、RadioBar）
 ├── lib/
 │   ├── supabase/            # Supabase クライアント（サーバー用・ブラウザ用）
 │   └── holidays.ts          # 祝日判定ロジック
@@ -157,7 +159,7 @@ Next.js では、コンポーネントを **Server Component**（サーバーで
 | `visits` | 「行った」登録（誰がどの展覧会にいつ行ったか） |
 | `reviews` | 口コミ（評価ラジオ値・タグ・感想テキスト） |
 | `wishlists` | 「行きたい」登録 |
-| `review_likes` | 口コミへの「いいね」（DB定義済み、UI未実装） |
+| `review_likes` | 口コミへの「いいね」（DB・UI ともに実装済み） |
 | `tags` | 展覧会ジャンルタグのマスタ |
 | `exhibition_tags` | 展覧会とタグの中間テーブル（多対多） |
 
@@ -200,13 +202,14 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 
 | URL | 画面名 | 認証要否 | 主な機能 |
 |-----|--------|---------|---------|
-| `/` | トップ | 不要 | アプリ紹介・各画面へのリンク |
-| `/exhibitions` | 展覧会一覧 | 不要 | 展覧会の検索・絞り込み |
-| `/exhibitions/[id]` | 展覧会詳細 | 一部機能のみ | 詳細情報・口コミ閲覧・行った/行きたい登録 |
+| `/` | トップ | 不要 | 検索バー・注目展示・新着口コミ |
+| `/about` | サイト紹介 | 不要 | アートめぐりの説明・立ち上げ経緯・今後の展望 |
+| `/exhibitions` | 展覧会一覧 | 不要 | 展覧会の検索・絞り込み（キーワード・日付・都道府県・ステータス・ソート） |
+| `/exhibitions/[id]` | 展覧会詳細 | 一部機能のみ | 詳細情報・口コミ閲覧・いいね・行った/行きたい登録 |
 | `/museums` | 美術館一覧 | 不要 | 地方別の美術館一覧 |
 | `/museums/[id]` | 美術館詳細 | 不要 | 美術館情報・開催展覧会 |
 | `/museums/map` | 美術館マップ | 不要 | 地図上での美術館表示 |
-| `/mypage` | マイページ | 必要 | 訪問履歴・行きたいリスト |
+| `/mypage` | マイページ | 必要 | プロフィール編集・訪問記録・行きたいリスト |
 | `/admin/exhibitions` | 展覧会登録 | 必要 | 展覧会の新規登録フォーム |
 | `/admin/museums` | 美術館登録 | 必要 | 美術館の新規登録フォーム |
 | `/login` | ログイン | 不要 | メール・パスワードでログイン |
@@ -216,7 +219,8 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 
 ```
 トップ(/)
-  ├── 展覧会一覧(/exhibitions)
+  ├── アートめぐりとは？(/about)
+  ├── 展覧会一覧(/exhibitions)  ← 検索バーからも遷移
   │     └── 展覧会詳細(/exhibitions/[id])
   │           ├── 「行った」登録フォーム（同一画面内で展開）
   │           └── 口コミ投稿フォーム（同一画面内で展開）
@@ -330,12 +334,19 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 - `museums` テーブル（開催地情報）と `exhibition_tags` → `tags` テーブル（タグ情報）を JOIN して取得
 
 **フィルタ・ソートの仕組み:**
-フィルタ条件は URL のクエリパラメータ（`?prefecture=東京都&status=ongoing&sort=ending_soon` など）として管理されます。ページにアクセスするたびにサーバー側でパラメータを読み取ってDBに絞り込みクエリを実行します。
+フィルタ条件は URL のクエリパラメータ（`?prefecture=東京都&statuses=ongoing&sort=ending_soon&date=2026-07-01` など）として管理されます。ページにアクセスするたびにサーバー側でパラメータを読み取ってDBに絞り込みクエリを実行します。
+
+ExhibitionFilters.tsx の UI 構成:
+- Row 1: キーワード入力（× クリアボタン付き）
+- Row 2: ステータスピルボタン（開催予定/開催中/終了） + 日付モーダル + 都道府県モーダル + ソートピルボタン
+- ソートは `default`（開始日順）・`ending_soon`（終了が近い順）・`popular`（行きたい数降順）の3択ピル
 
 | パラメータ | 内容 | 選択肢 |
 |-----------|------|--------|
+| q | キーワード | 任意の文字列 |
 | prefecture | 都道府県 | 都道府県名または空（全国） |
-| status | 開催状況 | `upcoming`（開催予定）、`ongoing`（開催中）、`ended`（終了） |
+| statuses | 開催状況（複数可） | `upcoming`・`ongoing`・`ended` のカンマ区切り |
+| date | 日付フィルタ | YYYY-MM-DD 形式 |
 | sort | ソート順 | `default`（開始日昇順）、`ending_soon`（終了間近順）、`popular`（行きたい数降順） |
 
 **ステータス計算:**
@@ -366,14 +377,19 @@ DBに `status` カラムはありません（削除済み）。ステータス�
 
 ```
 app/exhibitions/[id]/page.tsx（Server Component）
-  ├── DBからデータ取得（展覧会・訪問記録・ウィッシュリスト・口コミ）
+  ├── DBからデータ取得（展覧会・訪問記録・ウィッシュリスト・口コミ・関連展覧会）
+  ├── Breadcrumb（ホーム > 展覧会を探す > タイトル）
   └── ExhibitionActionsClient（Client Component）
         ├── 状態を管理: visit（訪問記録）/ reviews（口コミ一覧）/ visitFormOpen（フォーム開閉）
         ├── VisitButton（「行った」ボタン・解除ボタン）
         ├── VisitRegistrationForm（訪問登録フォーム）← visitFormOpen が true のときのみ表示
-        ├── WishlistButton（「行きたい」ボタン）
+        ├── WishlistButton（「行きたい」ボタン + トースト通知）
         └── ReviewSection（口コミ表示・投稿フォーム）
+              ├── フォーム非表示条件: existingVisit がない場合はグレーオーバーレイを表示
+              └── TagAggregateDisplay（みんなの評価 — 3カテゴリ集計）
 ```
+
+「この美術館の他の展覧会」と「[都道府県]で開催中の展覧会」のセクションも同ページ内に表示されます（Server Component として page.tsx 内で直接描画）。
 
 **ExhibitionActionsClient の役割:**
 `visit` と `reviews` の状態を一元管理する「ハブ」コンポーネントです。子コンポーネントが訪問登録・口コミ投稿を行うと、Server Action の戻り値（最新データ）を受け取って状態を更新し、画面を再描画します。これにより、ページ全体を再読み込みせずにリアルタイムで表示が更新されます。
@@ -389,26 +405,25 @@ app/exhibitions/[id]/page.tsx（Server Component）
 | 項目 | 種別 | 必須 | 選択肢 |
 |------|------|------|--------|
 | 訪問日 | 日付入力 | ○ | 本日以前の日付 |
-| 入場時間帯 | ラジオボタン | ○ | 開館直後 / 午前 / 午後(15時前) / 午後(15時後) |
-| 入場待ち | ラジオボタン | ○ | 並ばずスイスイ / 少し並んだ / そこそこ並んだ |
-| 快適さ・鑑賞環境 | ラジオボタン | ○ | ゆっくり / 普通 / 時々混雑 / かなり混雑 |
-| 口コミタグ（4カテゴリ） | トグルボタン | 任意 | 複数選択可 |
+| 混雑感 | ラジオボタン | ○ | すいてた / 普通 / 混んでた |
+| 滞在時間 | ラジオボタン | ○ | 1時間未満 / 1〜2時間 / 2時間以上 |
+| 口コミタグ（3カテゴリ） | トグルボタン | 任意 | 複数選択可 |
 | 感想 | テキスト入力 | 任意 | 自由記述 |
 
 **処理フロー（「行った登録」ボタン）:**
 
 ```
-① 訪問日と3つのラジオ項目がすべて入力されていることを確認
+① 訪問日と2つのラジオ項目（混雑感・滞在時間）がすべて入力されていることを確認
    → 未入力の場合、エラーメッセージを表示して終了
 ② 口コミ欄（タグまたは感想）に何か入力されているか確認
    → 入力されている場合、確認ダイアログを表示「口コミは投稿されませんがよろしいですか？」
    → 「戻る」を押した場合は何もしない
    → 「OK」を押した場合は③へ進む
-③ registerVisitAction(exhibitionId, visitedDate, radioValues) を呼び出す（口コミなし）
+③ registerVisitAction(exhibitionId, visitedDate, { visit_time, entry_wait }) を呼び出す（口コミなし）
 ④ Server Action 内で処理:
    a. ログイン確認（未ログインならエラー）
    b. visits テーブルに INSERT（訪問記録を登録）
-   c. reviews テーブルに UPSERT（ラジオ値のみ・感想は空・タグは空で保存）
+   c. reviews テーブルに UPSERT（visit_time・entry_wait のみ・感想は空・タグは空で保存）
    d. is_holiday（土日祝フラグ）を自動判定して保存
    e. 最新の口コミ一覧を返す
 ⑤ ExhibitionActionsClient の状態（visit・reviews）を更新
@@ -419,7 +434,7 @@ app/exhibitions/[id]/page.tsx（Server Component）
 
 ```
 ① ①と同じバリデーション
-② registerVisitAction(exhibitionId, visitedDate, radioValues, { tags, body }) を呼び出す
+② registerVisitAction(exhibitionId, visitedDate, { visit_time, entry_wait }, { tags, body }) を呼び出す
 ③ Server Action 内で処理:
    a〜d は同じ
    e. ただし tags と body も一緒に reviews に保存する
@@ -462,14 +477,16 @@ app/exhibitions/[id]/page.tsx（Server Component）
 - `visit`（訪問記録）が存在する場合のみ投稿フォームを表示します
 - `myReview`（自分の口コミ）が存在する場合は「口コミを修正する」ボタンが表示されます
 
+**表示条件:**
+- 「行った」登録（`existingVisit`）がない場合、口コミフォームの代わりにグレーオーバーレイを表示し、「行ったを記録する」ボタンで訪問登録フォームにスクロールさせる（`onScrollToVisitButton` コールバック経由）
+
 **入力項目:**
 
 | 項目 | 種別 | 説明 |
 |------|------|------|
-| 口コミタグ（4カテゴリ） | トグルボタン | 複数選択可 |
+| 混雑感・滞在時間のラジオ値 | ラジオボタン | 「行った」登録時の値で初期表示。修正可能 |
+| 口コミタグ（3カテゴリ） | トグルボタン | 展示の印象・こんな人に・施設メモ。複数選択可 |
 | 感想 | テキスト入力 | 自由記述 |
-
-※入場時間帯・入場待ち・快適さのラジオ値も修正できます（「行った」登録時の値で初期表示）
 
 **投稿可能条件（canSubmit）:**
 以下のいずれか1つ以上が満たされている場合に投稿ボタンが有効になります：
@@ -526,11 +543,11 @@ app/exhibitions/[id]/page.tsx（Server Component）
 
 #### 6.3.5 口コミの集計表示（みんなの評価）
 
-**概要:** その展覧会に投稿されたすべての口コミのタグを集計し、カテゴリ別の上位3件を「みんなの評価」として表示します。
+**概要:** その展覧会に投稿されたすべての口コミのタグを集計し、カテゴリ別の上位3件を「みんなの評価」として表示します（3カテゴリ: 展示の印象・こんな人に・施設メモ）。
 
 **ロジック（ReviewSection 内の TagAggregateDisplay コンポーネント）:**
 ```
-全レビューの tags 配列を展開 → カテゴリ別にグループ化 → 各タグの出現回数をカウント → 上位3件を表示
+全レビューの tags 配列を展開 → TOGGLE_CATEGORIES のカテゴリ別にグループ化 → 各タグの出現回数をカウント → 上位3件を表示
 ```
 
 ---
@@ -597,10 +614,12 @@ app/exhibitions/[id]/page.tsx（Server Component）
 
 ### 6.7 マイページ（/mypage）
 
-**概要:** ログインユーザー自身の訪問履歴と「行きたい」リストを確認できます。
+**概要:** ログインユーザー自身のプロフィール確認・編集、訪問記録、「行きたい」リストを管理します。
 
 **関連ファイル:**
 - ページ: `app/mypage/page.tsx`（Server Component）
+- プロフィール UI: `components/mypage/ProfileSection.tsx`（Client Component）
+- Server Actions: `app/mypage/actions.ts`（`updateProfileAction`・`updateEmailAction`）
 
 **認証:**
 未ログインの場合は `/login` にリダイレクトします（`middleware.ts` が処理）。
@@ -609,10 +628,24 @@ app/exhibitions/[id]/page.tsx（Server Component）
 
 | セクション | 取得するテーブル | 内容 |
 |-----------|---------------|------|
-| プロフィール | profiles | 表示名・ユーザー名・アバター |
-| 年間訪問数 | visits | 今年（1月1日〜本日）の訪問件数 |
-| 行った記録 | visits + exhibitions + museums | 訪問した展覧会の一覧（新しい順） |
+| プロフィール | profiles | ユーザー名（@xxx）・表示名・自己紹介 |
+| 訪問数サマリー | visits + museums | 累計訪問数 / 今年の訪問数 / 訪問美術館数（ユニーク） |
 | 行きたいリスト | wishlists + exhibitions + museums | ウィッシュリストの一覧（新しい順） |
+| 訪問記録 | reviews + exhibitions + museums | 口コミ本文・タグ・いいね数付きの訪問一覧 |
+
+**プロフィール編集パネル（ProfileSection）:**
+「プロフィールを編集」ボタンを押すと `divide-y` で区切られた3段構成のパネルが展開する。
+
+| 段 | 内容 |
+|---|------|
+| 1段目 | 表示名（display_name）・自己紹介（bio）の編集フォーム。保存後に `router.refresh()` で反映 |
+| 2段目 | メールアドレス変更。変更後は新アドレスに確認メール送信 |
+| 3段目 | ログアウトボタン。`supabase.auth.signOut()` 後にトップへ遷移 |
+
+**仕様詳細:**
+- ユーザー名（`username`）は変更不可（登録時に固定）
+- 訪問記録セクションには「行った」に紐づく口コミのみ表示（口コミなし訪問も表示）
+- 自分の口コミのいいね数は表示するが、いいねボタンは非表示（自分の口コミにはいいね不可）
 
 **行きたいリストの「残りX日」表示:**
 開催中かつ終了まで14日以内の展覧会には「残りX日」を表示します。
@@ -695,7 +728,54 @@ supabase
 
 この `profile:profiles(...)` という書き方が PostgREST の JOIN 構文です。`reviews.user_id → profiles.id` の FK があるため使用できます。結果の各レコードに `profile` フィールドが追加されます。
 
-### 7.5 認証ガード（middleware.ts）
+### 7.5 口コミへのいいね（ReviewLikeButton）
+
+**概要:** ログインユーザーが他ユーザーの口コミに「いいね」を付けられます。トグル式で、もう一度押すと解除されます。
+
+**関連ファイル:**
+- UI コンポーネント: `components/reviews/ReviewLikeButton.tsx`（Client Component）
+- Server Action: `app/reviews/actions.ts`（`toggleLikeAction`）
+
+**DB の仕組み:**
+`review_likes` テーブルに `(user_id, review_id)` の UNIQUE 制約があり、1ユーザー1口コミに1いいねのみ。`trg_sync_review_likes_count` トリガーが INSERT/DELETE に反応して `reviews.likes_count` を自動±1 更新する。
+
+**処理フロー:**
+
+```
+① ハートボタンをクリック（ログイン済みの場合）
+② オプティミスティック更新: ローカル state（liked/count）を即時更新して UI に反映
+③ toggleLikeAction(reviewId) を呼び出す
+   - 既存の review_likes レコードがあれば DELETE（いいね解除）
+   - なければ INSERT（いいね）
+   - DB トリガーが reviews.likes_count を自動更新
+④ 返却値の { liked, likes_count } で state を確定値に同期
+⑤ エラーの場合はオプティミスティック更新を元に戻す
+```
+
+**表示ルール:**
+| 状況 | 表示 |
+|------|------|
+| 他ユーザーの口コミ（ログイン済み） | ハートボタン + カウント（いいね済みなら赤） |
+| 他ユーザーの口コミ（未ログイン） | ハートボタン（無効状態）。ホバーで「ログインするといいねできます」 |
+| 自分の口コミ | ボタン非表示。いいね数が1以上の場合のみ数を表示 |
+
+**表示箇所:** 展覧会詳細ページ・トップページ新着口コミ・マイページ訪問記録（自分の口コミ）
+
+---
+
+### 7.6 グローバルヘッダー（Header / MobileMenu）
+
+**関連ファイル:**
+- `components/ui/Header.tsx`（Server Component）
+- `components/ui/MobileMenu.tsx`（Client Component）
+
+**PC（md 以上）:** ナビリンク（アートめぐりとは？ / 展覧会を探す / 美術館一覧）をインラインで表示。ログイン状態に応じてマイページリンクまたはログイン・新規登録ボタンを表示。
+
+**スマートフォン（md 未満）:** ナビリンクを非表示にし、ハンバーガーアイコンを表示。タップすると左から幅72のドロワーがスライドイン。ドロワー内にナビリンクと認証ボタンを配置。pathname 変化時に自動クローズ、開放中は `document.body.style.overflow = "hidden"` でスクロールロック。
+
+---
+
+### 7.7 認証ガード（middleware.ts）
 
 `middleware.ts` はすべての HTTP リクエストに対して実行されます。
 

@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Grand Galerie — gold, silver, black, crimson on paper white */
+  --background:       #FBFBF7;
+  --foreground:       #0E0E0D;
+  --cream:            #FBFBF7;
+  --cream-dark:       #F0EFE8;
+  --canvas:           #E0DDD5;
+  --warm-gray:        #3C3C36;
+  --warm-muted:       #8A8880;
+  --terracotta:       #3C4188;
+  --terracotta-hover: #2E3272;
+  --terracotta-light: #EBEBF7;
+  --warm-brown:       #3C4188;
+  --warm-border:      #C0BDB5;
+  --forest:           #3A6B52;
+  --forest-light:     #E8F0EC;
+  --gold:             #E2A100;
+  --gold-light:       #FEF5DC;
+  --crimson:          #9B1C2E;
+  --crimson-light:    #F6EAED;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-background:        var(--background);
+  --color-foreground:        var(--foreground);
+  --color-cream:             var(--cream);
+  --color-cream-dark:        var(--cream-dark);
+  --color-canvas:            var(--canvas);
+  --color-warm-gray:         var(--warm-gray);
+  --color-warm-muted:        var(--warm-muted);
+  --color-terracotta:        var(--terracotta);
+  --color-terracotta-hover:  var(--terracotta-hover);
+  --color-terracotta-light:  var(--terracotta-light);
+  --color-warm-brown:        var(--warm-brown);
+  --color-warm-border:       var(--warm-border);
+  --color-forest:            var(--forest);
+  --color-forest-light:      var(--forest-light);
+  --color-gold:              var(--gold);
+  --color-gold-light:        var(--gold-light);
+  --color-crimson:           var(--crimson);
+  --color-crimson-light:     var(--crimson-light);
+  --font-sans:     var(--font-noto), "Noto Sans JP", sans-serif;
+  --font-serif:    var(--font-shippori), "Shippori Mincho", "ヒラギノ明朝 ProN", serif;
+  --font-display:  var(--font-zen-kaku), "Zen Kaku Gothic New", sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }

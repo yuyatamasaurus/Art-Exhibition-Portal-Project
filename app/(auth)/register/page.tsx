@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { createClient } from "@/lib/supabase/client"
 import Link from "next/link"
+import { PREFECTURES } from "@/lib/regions"
 
 export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
@@ -13,8 +14,9 @@ export default function RegisterPage() {
   function handleRegister(formData: FormData) {
     const email = formData.get("email") as string
     const password = formData.get("password") as string
-    const username = formData.get("username") as string
     const display_name = formData.get("display_name") as string
+    const prefecture = (formData.get("prefecture") as string) || undefined
+    const username = `user_${Math.random().toString(36).slice(2, 10)}`
     setError(null)
 
     startTransition(async () => {
@@ -24,7 +26,7 @@ export default function RegisterPage() {
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: { username, display_name },
+          data: { username, display_name, prefecture },
         },
       })
 
@@ -71,19 +73,18 @@ export default function RegisterPage() {
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            ユーザーID <span className="text-red-500">*</span>
+            お住まいの都道府県
           </label>
-          <input
-            type="text"
-            name="username"
-            required
-            minLength={3}
-            maxLength={30}
-            pattern="[a-zA-Z0-9_]+"
-            placeholder="例: art_lover_yui"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900"
-          />
-          <p className="text-xs text-gray-400 mt-1">英数字・アンダースコアのみ、3〜30文字</p>
+          <select
+            name="prefecture"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 bg-white"
+          >
+            <option value="">選択しない</option>
+            {PREFECTURES.map((pref) => (
+              <option key={pref} value={pref}>{pref}</option>
+            ))}
+          </select>
+          <p className="text-xs text-gray-400 mt-1">お近くの展示会表示に使用します（任意・後から変更可）</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">

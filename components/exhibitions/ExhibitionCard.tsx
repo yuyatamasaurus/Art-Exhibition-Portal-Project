@@ -23,42 +23,59 @@ export default function ExhibitionCard({ exhibition }: Props) {
   return (
     <Link
       href={`/exhibitions/${exhibition.id}`}
-      className="group bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+      className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl
+                 transition-all duration-300 hover:-translate-y-1 border border-warm-border/60
+                 h-full flex flex-col"
     >
-      {exhibition.poster_image_url ? (
-        <div className="aspect-[4/3] overflow-hidden bg-gray-100">
+      {/* 画像エリア */}
+      <div className="aspect-[4/3] overflow-hidden bg-canvas relative">
+        {exhibition.poster_image_url ? (
           <img
             src={exhibition.poster_image_url}
             alt={exhibition.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
-        </div>
-      ) : (
-        <div className="aspect-[4/3] bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
-          画像なし
-        </div>
-      )}
-      <div className="p-4">
-        <div className="flex items-center gap-2 mb-2">
-          <ExhibitionStatusBadge status={status} />
-          {isEndingSoon && (
-            <span className="text-xs text-orange-600 font-medium">もうすぐ終了</span>
-          )}
-        </div>
-        <h3 className="font-bold text-gray-900 line-clamp-2 mb-1 text-sm leading-snug">
-          {exhibition.title}
-        </h3>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <span className="font-serif text-warm-muted text-sm">画像なし</span>
+          </div>
+        )}
+        {isEndingSoon && (
+          <div className="absolute top-3 right-3">
+            <span className="text-xs bg-[#FEF0E0] text-[#9A4E18] font-medium px-2 py-0.5 rounded-full shadow-sm">
+              {daysLeft === 0 ? "本日まで" : `残り${daysLeft}日`}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* ステータス＋お気に入り数の行 */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-0">
+        <ExhibitionStatusBadge status={status} />
+        {exhibition.wishlist_count > 0 && (
+          <span className="text-xs text-gold font-medium flex items-center gap-0.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+              <path fillRule="evenodd" d="M3.172 5.172a4 4 0 0 1 5.656 0L10 6.343l1.172-1.171a4 4 0 1 1 5.656 5.656L10 17.657l-6.828-6.829a4 4 0 0 1 0-5.656Z" clipRule="evenodd" />
+            </svg>
+            {exhibition.wishlist_count}
+          </span>
+        )}
+      </div>
+
+      {/* テキストエリア */}
+      <div className="px-4 pt-2 pb-4 flex-1">
         {exhibition.museum && (
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-warm-muted font-display tracking-wide mb-1.5">
             {exhibition.museum.prefecture} · {exhibition.museum.name}
           </p>
         )}
-        <p className="text-xs text-gray-400 mt-1">
+        <h3 className="font-serif font-bold text-foreground line-clamp-2 mb-2 text-sm leading-snug
+                       group-hover:text-crimson transition-colors">
+          {exhibition.title}
+        </h3>
+        <p className="text-xs text-warm-muted">
           {exhibition.start_date} ～ {exhibition.end_date}
         </p>
-        {exhibition.wishlist_count > 0 && (
-          <p className="text-xs text-orange-400 mt-1">♥ {exhibition.wishlist_count}</p>
-        )}
       </div>
     </Link>
   )

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 import type { Museum, Tag } from "@/types/database"
+import { createExhibitionAction } from "./actions"
 
 type ImageMode = "url" | "upload"
 
@@ -112,11 +113,11 @@ export default function ExhibitionForm({ museums, tags }: Props) {
     setLoading(true)
     setError(null)
 
-    const supabase = createClient()
-
     let posterImageUrl: string | null = form.poster_image_url || null
 
+    // ファイルアップロードはクライアント側 Storage で処理（RLS で制御）
     if (imageMode === "upload" && uploadFile) {
+      const supabase = createClient()
       const ext = uploadFile.name.split(".").pop() ?? "jpg"
       const fileName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`
       const { error: uploadError } = await supabase.storage
@@ -135,38 +136,30 @@ export default function ExhibitionForm({ museums, tags }: Props) {
       posterImageUrl = publicUrl
     }
 
-    const { data: exhibition, error: insertError } = await supabase
-      .from("exhibitions")
-      .insert({
-        museum_id: form.museum_id,
-        title: form.title,
-        title_sub: form.title_sub || null,
-        description: form.description || null,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        admission_info: form.admission_info || null,
-        admission_fee_adult: form.admission_fee_adult ? parseInt(form.admission_fee_adult) : null,
-        official_url: form.official_url || null,
-        poster_image_url: posterImageUrl,
-      })
-      .select()
-      .single()
+    // DB への INSERT は Server Action 経由（管理者チェック込み）
+    const result = await createExhibitionAction({
+      museum_id: form.museum_id,
+      title: form.title,
+      title_sub: form.title_sub || null,
+      description: form.description || null,
+      start_date: form.start_date,
+      end_date: form.end_date,
+      admission_info: form.admission_info || null,
+      admission_fee_adult: form.admission_fee_adult ? parseInt(form.admission_fee_adult) : null,
+      official_url: form.official_url || null,
+      poster_image_url: posterImageUrl,
+      tag_ids: selectedTags,
+    })
 
-    if (insertError || !exhibition) {
-      setError("登録に失敗しました: " + insertError?.message)
+    if (!result.success) {
+      setError("登録に失敗しました: " + result.error)
       setLoading(false)
       return
     }
 
-    if (selectedTags.length > 0) {
-      await supabase.from("exhibition_tags").insert(
-        selectedTags.map((tag_id) => ({ exhibition_id: exhibition.id, tag_id }))
-      )
-    }
-
     setSuccess(true)
     setLoading(false)
-    setTimeout(() => router.push(`/exhibitions/${exhibition.id}`), 1500)
+    setTimeout(() => router.push(`/exhibitions/${result.data.exhibitionId}`), 1500)
   }
 
   const urlPreview = imageMode === "url" && form.poster_image_url ? form.poster_image_url : null

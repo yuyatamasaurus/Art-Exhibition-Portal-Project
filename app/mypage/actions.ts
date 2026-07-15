@@ -12,10 +12,32 @@ export async function updateProfileAction(
 
   const display_name = (formData.get("display_name") as string).trim()
   const bio = (formData.get("bio") as string).trim()
+  const newUsername = (formData.get("username") as string | null)?.trim() ?? ""
+  const prefecture = (formData.get("prefecture") as string | null)?.trim() || null
+
+  const updateData: Record<string, string | null> = {
+    display_name: display_name || null,
+    bio: bio || null,
+    prefecture,
+  }
+
+  if (newUsername) {
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(newUsername)) {
+      return { error: "IDは英数字・アンダースコアのみ、3〜30文字で入力してください" }
+    }
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", newUsername)
+      .neq("id", user.id)
+      .maybeSingle()
+    if (existing) return { error: "このIDはすでに使用されています" }
+    updateData.username = newUsername
+  }
 
   const { error } = await supabase
     .from("profiles")
-    .update({ display_name: display_name || null, bio: bio || null })
+    .update(updateData)
     .eq("id", user.id)
 
   if (error) return { error: error.message }
@@ -23,29 +45,21 @@ export async function updateProfileAction(
   return { success: true }
 }
 
-export async function updateUsernameAction(
-  formData: FormData
-): Promise<{ error?: string; success?: boolean }> {
+export async function updateAvatarUrlAction(
+  avatarUrl: string
+): Promise<{ error?: string }> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: "ログインが必要です" }
 
-  const username = (formData.get("username") as string).trim()
-  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username)) {
-    return { error: "英数字・アンダースコアのみ、3〜30文字で入力してください" }
-  }
-
   const { error } = await supabase
     .from("profiles")
-    .update({ username })
+    .update({ avatar_url: avatarUrl })
     .eq("id", user.id)
 
-  if (error) {
-    if (error.code === "23505") return { error: "そのユーザー名は既に使われています" }
-    return { error: error.message }
-  }
+  if (error) return { error: error.message }
   revalidatePath("/mypage")
-  return { success: true }
+  return {}
 }
 
 export async function updateEmailAction(

@@ -4,6 +4,9 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import ExhibitionActionsClient from "@/components/exhibitions/ExhibitionActionsClient"
 import ExhibitionStatusBadge from "@/components/exhibitions/ExhibitionStatusBadge"
+import ExhibitionCard from "@/components/exhibitions/ExhibitionCard"
+import Breadcrumb from "@/components/ui/Breadcrumb"
+import ShareButtons from "@/components/exhibitions/ShareButtons"
 import type { Exhibition, Visit, Wishlist, Review, ExhibitionStatus } from "@/types/database"
 
 interface ExhibitionWithJoins extends Omit<Exhibition, "museum" | "tags"> {
@@ -21,10 +24,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient()
   const { data } = await supabase
     .from("exhibitions")
-    .select("title")
+    .select("title, description, poster_image_url, start_date, end_date, museum:museums(name, prefecture)")
     .eq("id", id)
     .single()
-  return { title: data?.title ?? "展覧会詳細" }
+
+  if (!data) return { title: "展覧会詳細" }
+
+  const museum = data.museum as { name: string; prefecture: string } | null
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
+  const pageUrl = `${appUrl}/exhibitions/${id}`
+  const description = data.description
+    ?? (museum ? `${museum.name}（${museum.prefecture}）にて${data.start_date}〜${data.end_date}開催。` : undefined)
+
+  return {
+    title: data.title,
+    description,
+    openGraph: {
+      title: data.title,
+      description,
+      url: pageUrl,
+      type: "website",
+      ...(data.poster_image_url && {
+        images: [{ url: data.poster_image_url, width: 1200, height: 630, alt: data.title }],
+      }),
+    },
+    twitter: {
+      card: data.poster_image_url ? "summary_large_image" : "summary",
+      title: data.title,
+      description,
+      ...(data.poster_image_url && { images: [data.poster_image_url] }),
+    },
+  }
 }
 
 export default async function ExhibitionDetailPage({ params }: Props) {
@@ -48,7 +78,16 @@ export default async function ExhibitionDetailPage({ params }: Props) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const [{ data: rawVisit }, { data: rawWishlist }, { data: rawReviews }, { data: rawProfile }] = await Promise.all([
+  const [
+    { data: rawVisit },
+    { data: rawWishlist },
+    { data: rawReviews },
+    { data: rawProfile },
+    { data: rawUserLikes },
+    { data: rawRelated },
+    { data: nearbyMuseums },
+    { count: visitCount },
+  ] = await Promise.all([
     user
       ? supabase.from("visits").select("*").eq("exhibition_id", id).eq("user_id", user.id).single()
       : { data: null },
@@ -63,10 +102,52 @@ export default async function ExhibitionDetailPage({ params }: Props) {
     user
       ? supabase.from("profiles").select("id, username, display_name").eq("id", user.id).single()
       : { data: null },
+    user
+      ? supabase.from("review_likes").select("review_id").eq("user_id", user.id)
+      : { data: null },
+    // この美術館の他の展覧会（終了済みを除く、最大4件）
+    supabase
+      .from("exhibitions")
+      .select("*, museum:museums(*)")
+      .eq("museum_id", exhibition.museum_id)
+      .neq("id", id)
+      .gte("end_date", today)
+      .order("start_date", { ascending: true })
+      .limit(4),
+    // 近くの美術館IDを取得（同都道府県、別美術館）
+    exhibition.museum
+      ? supabase.from("museums").select("id").eq("prefecture", exhibition.museum.prefecture).neq("id", exhibition.museum.id)
+      : { data: [] as { id: string }[] },
+    // 訪問者数カウント
+    supabase.from("visits").select("*", { count: "exact", head: true }).eq("exhibition_id", id),
   ])
 
-  // reviews に profile を手動でマージ（FK未定義時のフォールバック）
-  const reviewRows = (rawReviews ?? []) as { user_id: string; [key: string]: unknown }[]
+  // 近くで開催中（近隣美術館の展覧会）
+  const nearbyMuseumIds = (nearbyMuseums ?? []).map((m: { id: string }) => m.id)
+  let rawNearby: unknown[] = []
+  if (nearbyMuseumIds.length > 0) {
+    const { data } = await supabase
+      .from("exhibitions")
+      .select("*, museum:museums(*)")
+      .in("museum_id", nearbyMuseumIds)
+      .gte("end_date", today)
+      .order("wishlist_count", { ascending: false })
+      .limit(4)
+    rawNearby = data ?? []
+  }
+
+  function withStatus(list: unknown[]): Exhibition[] {
+    return (list as Exhibition[]).map((e) => ({
+      ...e,
+      status: e.end_date < today ? "ended" : e.start_date > today ? "upcoming" : "ongoing",
+    }))
+  }
+
+  const relatedExhibitions = withStatus(rawRelated ?? [])
+  const nearbyExhibitions = withStatus(rawNearby)
+
+  // reviews に profile と liked_by_me を手動でマージ
+  const reviewRows = (rawReviews ?? []) as { user_id: string; id: string; [key: string]: unknown }[]
   const reviewUserIds = [...new Set(reviewRows.map((r) => r.user_id))]
   let profileMap: Record<string, unknown> = {}
   if (reviewUserIds.length > 0) {
@@ -76,7 +157,12 @@ export default async function ExhibitionDetailPage({ params }: Props) {
       .in("id", reviewUserIds)
     profileMap = Object.fromEntries((reviewProfiles ?? []).map((p) => [p.id, p]))
   }
-  const reviews = reviewRows.map((r) => ({ ...r, profile: profileMap[r.user_id] ?? null })) as unknown as Review[]
+  const likedSet = new Set((rawUserLikes ?? []).map((l) => l.review_id as string))
+  const reviews = reviewRows.map((r) => ({
+    ...r,
+    profile: profileMap[r.user_id] ?? null,
+    liked_by_me: likedSet.has(r.id),
+  })) as unknown as Review[]
 
   const visit = rawVisit as Visit | null
   const wishlist = rawWishlist as Wishlist | null
@@ -85,76 +171,87 @@ export default async function ExhibitionDetailPage({ params }: Props) {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
+      <Breadcrumb crumbs={[
+        { label: "ホーム", href: "/" },
+        { label: "展覧会を探す", href: "/exhibitions" },
+        { label: exhibition.title },
+      ]} />
+
       {/* ポスター画像 */}
       {exhibition.poster_image_url && (
         <div className="mb-6 rounded-xl overflow-hidden border border-gray-200">
           <img
             src={exhibition.poster_image_url}
             alt={`${exhibition.title} チラシ`}
-            className="w-full max-h-80 object-cover"
+            className="w-full h-auto"
           />
         </div>
       )}
 
-      {/* ヘッダー */}
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-2">
-          <ExhibitionStatusBadge status={computedStatus} />
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-1">{exhibition.title}</h1>
-        {exhibition.title_sub && (
-          <p className="text-gray-600">{exhibition.title_sub}</p>
-        )}
-      </div>
-
-      {/* 基本情報 */}
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6 space-y-3 text-sm">
-        <div className="flex gap-4">
-          <span className="text-gray-500 w-20 shrink-0">会場</span>
-          {museum ? (
-            <Link href={`/museums/${museum.id}`} className="font-medium text-blue-600 hover:underline">
-              {museum.name}
-            </Link>
-          ) : null}
-        </div>
-        <div className="flex gap-4">
-          <span className="text-gray-500 w-20 shrink-0">所在地</span>
-          <span>{museum?.prefecture} {museum?.address}</span>
-        </div>
-        <div className="flex gap-4">
-          <span className="text-gray-500 w-20 shrink-0">会期</span>
-          <span>{exhibition.start_date} ～ {exhibition.end_date}</span>
-        </div>
-        {exhibition.admission_info && (
-          <div className="flex gap-4">
-            <span className="text-gray-500 w-20 shrink-0">入場料</span>
-            <span>{exhibition.admission_info}</span>
-          </div>
-        )}
-        {exhibition.official_url && (
-          <div className="flex gap-4">
-            <span className="text-gray-500 w-20 shrink-0">公式サイト</span>
-            <a
-              href={exhibition.official_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              {exhibition.official_url}
-            </a>
-          </div>
-        )}
-      </div>
-
       <ExhibitionActionsClient
         exhibitionId={exhibition.id}
+        startDate={exhibition.start_date}
         userId={user?.id ?? null}
         initialVisit={visit}
         initialWishlist={wishlist}
         initialWishlistCount={exhibition.wishlist_count ?? 0}
+        initialVisitCount={visitCount ?? 0}
         reviews={reviews ?? []}
         userProfile={userProfile}
+        titleSlot={
+          <>
+            <div className="flex items-center gap-2 mb-2">
+              <ExhibitionStatusBadge status={computedStatus} />
+            </div>
+            <h1 className="text-2xl font-bold text-gray-900 mb-1">{exhibition.title}</h1>
+            {exhibition.title_sub && (
+              <p className="text-gray-600">{exhibition.title_sub}</p>
+            )}
+          </>
+        }
       >
+        {/* 基本情報 */}
+        <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6 space-y-3 text-sm">
+          <div className="flex gap-4">
+            <span className="text-gray-500 w-20 shrink-0">会場</span>
+            {museum ? (
+              <Link href={`/museums/${museum.id}`} className="font-medium text-blue-600 hover:underline">
+                {museum.name}
+              </Link>
+            ) : null}
+          </div>
+          <div className="flex gap-4">
+            <span className="text-gray-500 w-20 shrink-0">所在地</span>
+            <span>{museum?.prefecture} {museum?.address}</span>
+          </div>
+          <div className="flex gap-4">
+            <span className="text-gray-500 w-20 shrink-0">会期</span>
+            <span>{exhibition.start_date} ～ {exhibition.end_date}</span>
+          </div>
+          {exhibition.admission_info && (
+            <div className="flex gap-4">
+              <span className="text-gray-500 w-20 shrink-0">入場料</span>
+              <span>{exhibition.admission_info}</span>
+            </div>
+          )}
+          {exhibition.official_url && (
+            <div className="flex gap-4">
+              <span className="text-gray-500 w-20 shrink-0">公式サイト</span>
+              <a
+                href={exhibition.official_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-terracotta hover:underline"
+              >
+                公式サイトへ
+                <svg className="w-3 h-3 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
+                  <path d="M3.5 3a.5.5 0 0 0 0 1H7.29L2.15 9.15a.5.5 0 1 0 .7.7L8 4.71V8.5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5h-5Z"/>
+                </svg>
+              </a>
+            </div>
+          )}
+        </div>
+
         {/* 説明 */}
         {exhibition.description && (
           <section className="mb-8">
@@ -163,6 +260,40 @@ export default async function ExhibitionDetailPage({ params }: Props) {
           </section>
         )}
       </ExhibitionActionsClient>
+
+      {/* シェアボタン */}
+      <div className="flex justify-end mb-8">
+        <ShareButtons
+          title={exhibition.title}
+          url={`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/exhibitions/${exhibition.id}`}
+        />
+      </div>
+
+      {/* この美術館の他の展覧会 */}
+      {relatedExhibitions.length > 0 && (
+        <section className="mt-12">
+          <h2 className="font-serif text-xl font-bold mb-5">この美術館の他の展覧会</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {relatedExhibitions.map((e) => (
+              <ExhibitionCard key={e.id} exhibition={e} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 近くで開催中 */}
+      {nearbyExhibitions.length > 0 && (
+        <section className="mt-10">
+          <h2 className="font-serif text-xl font-bold mb-5">
+            {museum?.prefecture}で開催中の展覧会
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {nearbyExhibitions.map((e) => (
+              <ExhibitionCard key={e.id} exhibition={e} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

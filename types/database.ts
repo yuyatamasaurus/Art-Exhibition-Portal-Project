@@ -45,6 +45,8 @@ export interface Profile {
   display_name: string | null
   avatar_url: string | null
   bio: string | null
+  prefecture: string | null
+  role: "user" | "admin"
   created_at: string
   updated_at: string
 }
@@ -64,10 +66,12 @@ export interface Review {
   id: string
   user_id: string
   exhibition_id: string
+  favorite: string | null      // 私のお気に入り（常に非公開／body_public=trueのとき公開）
   body: string
+  body_public: boolean         // 感想（body・favorite）の公開フラグ
   tags: string[] | null        // トグルボタンで選択した評価タグ（複数）
-  visit_time: string | null    // 🌤️ 入場時間帯（ラジオ）
-  entry_wait: string | null    // 🏃 入場（ラジオ）
+  visit_time: string | null    // ⏱ 滞在時間（ラジオ）
+  entry_wait: string | null    // 👥 混雑感（ラジオ）
   comfort: string | null       // 😌 快適さ・鑑賞環境（ラジオ）
   is_holiday: boolean | null   // 訪問日が土日祝かどうか
   likes_count: number

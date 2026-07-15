@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { usePathname } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import toast from "react-hot-toast"
 import type { Wishlist } from "@/types/database"
 
 interface Props {
@@ -33,9 +34,11 @@ export default function WishlistButton({ exhibitionId, userId, initialWishlist, 
       if (error) {
         console.error("Wishlist delete error:", error)
         setErrorMsg("削除に失敗しました")
+        toast.error("行きたいリストの削除に失敗しました")
       } else {
         setWishlist(null)
         setWishlistCount((c) => Math.max(c - 1, 0))
+        toast("行きたいリストから削除しました")
       }
     } else {
       const { data, error } = await supabase
@@ -46,9 +49,11 @@ export default function WishlistButton({ exhibitionId, userId, initialWishlist, 
       if (error) {
         console.error("Wishlist insert error:", error)
         setErrorMsg("登録に失敗しました")
+        toast.error("行きたいリストへの追加に失敗しました")
       } else {
         setWishlist(data as Wishlist)
         setWishlistCount((c) => c + 1)
+        toast.success("行きたいリストに追加しました ♥")
       }
     }
     setLoading(false)
@@ -62,7 +67,7 @@ export default function WishlistButton({ exhibitionId, userId, initialWishlist, 
         className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors disabled:opacity-50 ${
           wishlist
             ? "text-orange-600 border border-orange-300 bg-orange-50 hover:bg-orange-100"
-            : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+            : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 hover:shadow-sm"
         }`}
       >
         <span>{wishlist ? "♥" : "♡"}</span>

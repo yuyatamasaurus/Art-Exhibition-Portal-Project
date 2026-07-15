@@ -1,30 +1,19 @@
 export const RADIO_CATEGORIES = [
   {
-    id: "visit_time" as const,
-    label: "🌤️ 入場時間帯",
-    options: ["開館直後", "午前", "午後 (15:00より前)", "午後 (15:00より後)"] as string[],
-    selectedColors: undefined as string[] | undefined,
-  },
-  {
     id: "entry_wait" as const,
-    label: "🏃 入場",
-    options: ["並ばずスイスイ", "少し並んだ (5分程度)", "そこそこ並んだ (10分以上)"] as string[],
-    selectedColors: [
-      "bg-sky-100 text-sky-700",
-      "bg-orange-100 text-orange-700",
-      "bg-red-100 text-red-700",
-    ] as string[],
-  },
-  {
-    id: "comfort" as const,
-    label: "😌 快適さ・鑑賞環境",
-    options: ["ゆっくり鑑賞できる", "普通", "時間帯によっては混雑", "かなり混雑"] as string[],
+    label: "👥 混雑感",
+    options: ["すいてた", "普通", "混んでた"] as string[],
     selectedColors: [
       "bg-sky-100 text-sky-700",
       "bg-blue-50 text-blue-500",
-      "bg-red-50 text-red-400",
       "bg-red-100 text-red-700",
     ] as string[],
+  },
+  {
+    id: "visit_time" as const,
+    label: "⏱ 滞在時間",
+    options: ["1時間未満", "1〜2時間", "2時間以上"] as string[],
+    selectedColors: undefined as string[] | undefined,
   },
 ]
 
@@ -33,41 +22,38 @@ export type RadioValues = Record<RadioId, string | null>
 
 export const TOGGLE_CATEGORIES = [
   {
-    id: "artwork",
-    label: "🖼️ 作品・展示内容",
+    id: "impression",
+    label: "🖼️ 展示の印象",
     tags: [
-      "目玉作品・レア展示あり",
-      "知られざる名作",
-      "初公開・国内初展示",
-      "作品数が多い",
-      "テーマが独創的",
-      "特定の作者の作品が多い",
-      "作品撮影可能",
+      "感動的・心に響く",
+      "珍しい・レア展示",
+      "作品数・ボリュームが多い",
+      "空間デザイン・演出が見事",
+      "テーマ・切り口が独創的",
+      "優しい・穏やか",
+      "味わい深い",
+      "考えさせられる",
+      "衝撃的",
     ],
   },
   {
-    id: "learning",
-    label: "💡 解説・学び",
-    tags: ["丁寧な作品解説", "音声ガイドがおすすめ", "初心者に優しい", "知識が深まる"],
+    id: "recommendation",
+    label: "👥 こんな人に",
+    tags: [
+      "初心者・誰でも",
+      "コアなファンにも",
+      "子ども連れOK",
+      "デート・カップルにおすすめ",
+    ],
   },
   {
     id: "facilities",
-    label: "🎁 グッズ・施設",
-    tags: ["グッズが充実", "図録あり", "カフェ・レストランあり", "コインロッカーあり"],
-  },
-  {
-    id: "experience",
-    label: "✨ 体験・感動",
+    label: "🏛️ 施設メモ",
     tags: [
-      "感動・心を揺さぶる",
-      "非日常感",
-      "荘厳・息をのむ",
-      "何度も見たい",
-      "空間デザインが美しい",
-      "体感型・インタラクティブ",
-      "子供も楽しめる",
-      "デートにおすすめ",
-      "一人でじっくり向き合える",
+      "写真撮影できるエリアあり",
+      "音声ガイドあり・おすすめ",
+      "グッズ・図録が充実",
+      "カフェ・レストランあり",
     ],
   },
 ]

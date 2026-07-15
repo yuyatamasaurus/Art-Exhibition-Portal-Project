@@ -122,6 +122,7 @@ export type Database = {
           display_name: string | null
           avatar_url: string | null
           bio: string | null
+          role: string
           created_at: string
           updated_at: string
         }
@@ -131,6 +132,7 @@ export type Database = {
           display_name?: string | null
           avatar_url?: string | null
           bio?: string | null
+          role?: string
           created_at?: string
           updated_at?: string
         }
@@ -139,6 +141,7 @@ export type Database = {
           display_name?: string | null
           avatar_url?: string | null
           bio?: string | null
+          role?: string
           updated_at?: string
         }
         Relationships: []

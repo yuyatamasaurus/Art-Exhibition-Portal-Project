@@ -78,6 +78,9 @@ supabase db push --db-url "postgresql://postgres:[password]@[host]:5432/postgres
 005_admin_write_policies.sql
 006_add_museum_opening_hours.sql
 007_wishlist_count.sql
+008_cleanup.sql
+009_profile_trigger.sql
+010_fk_to_profiles.sql
 ```
 
 ### 3. シードデータ
@@ -163,17 +166,18 @@ import type { Exhibition, Review, Visit } from "@/types/database"
 
 ### プロフィールの取得方法
 
-`reviews` と `profiles` の間に FK がないため、PostgREST の JOIN 構文が使えない。
-以下のパターンで別取得 + 手動マージを行う（`app/exhibitions/[id]/actions.ts` の `fetchReviews()` を参照）。
+`010_fk_to_profiles.sql` で `reviews.user_id → profiles(id)` FK が設定されたため、PostgREST JOIN が使える。`fetchReviews()` では1クエリでプロフィールを同時取得し、その後 `liked_by_me` をマージする。
 
 ```typescript
-const { data: reviewsRaw } = await supabase.from("reviews").select("*").eq(...)
-const userIds = [...new Set(reviewsRaw.map(r => r.user_id))]
-const { data: profiles } = await supabase.from("profiles")
-  .select("id, username, display_name").in("id", userIds)
-const profileMap = Object.fromEntries(profiles.map(p => [p.id, p]))
-const reviews = reviewsRaw.map(r => ({ ...r, profile: profileMap[r.user_id] ?? null }))
+// app/exhibitions/[id]/actions.ts — fetchReviews()
+const { data } = await supabase
+  .from("reviews")
+  .select("*, profile:profiles(id, username, display_name)")
+  .eq("exhibition_id", exhibitionId)
+  .order("created_at", { ascending: false })
 ```
+
+**ただし**、`app/page.tsx`（トップページ）では上記 JOIN が失敗した際のサイレントエラー（`data: null`）を防ぐため、exhibitions JOIN のみにして profile を別クエリで取得・マージするパターンを採用している。こちらは安全性優先の設計。
 
 ---
 

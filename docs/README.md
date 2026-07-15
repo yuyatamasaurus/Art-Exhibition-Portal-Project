@@ -9,11 +9,12 @@
 **ターゲットユーザー:** 美術展巡りが好きな人
 
 **主な機能:**
-- 全国の美術展覧会を一覧・検索
+- 全国の美術展覧会をキーワード・都道府県で検索
 - 地図で美術館の位置と開催中の展覧会を確認
 - 「行った」を記録し、入場状況・混雑度などを評価
-- 口コミ（タグ・感想）を投稿・共有
+- 口コミ（タグ・感想）を投稿・共有・いいね
 - 「行きたい」リストへの登録
+- マイページで訪問履歴の確認・プロフィール編集
 
 ---
 
@@ -73,6 +74,9 @@ Supabase ダッシュボードの **SQL Editor** で `supabase/migrations/` 内�
 005_admin_write_policies.sql
 006_add_museum_opening_hours.sql
 007_wishlist_count.sql
+008_cleanup.sql
+009_profile_trigger.sql
+010_fk_to_profiles.sql
 ```
 
 続いて `supabase/seed/seed_tags.sql` でタグのシードデータを投入。

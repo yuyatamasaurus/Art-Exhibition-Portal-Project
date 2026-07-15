@@ -66,21 +66,21 @@ export default function MuseumMapView({ museums, apiKey }: Props) {
     const rows = [
       ...ongoing.slice(0, 4).map(
         (e) =>
-          `<a href="/exhibitions/${e.id}" style="display:block;font-size:12px;color:#ea580c;text-decoration:none;line-height:1.6;margin-bottom:2px">● ${escapeHtml(e.title)}<span style="font-size:11px;color:#f97316;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
+          `<a href="/exhibitions/${e.id}" style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:500;color:#ea580c;text-decoration:none;line-height:1.7;margin-bottom:3px">● ${escapeHtml(e.title)}<span style="font-size:11px;font-weight:400;color:#f97316;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
       ),
       ...upcoming.slice(0, 2).map(
         (e) =>
-          `<a href="/exhibitions/${e.id}" style="display:block;font-size:12px;color:#5C76F6;text-decoration:none;line-height:1.6;margin-bottom:2px">◷ ${escapeHtml(e.title)}<span style="font-size:11px;color:#5C76F6;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
+          `<a href="/exhibitions/${e.id}" style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:500;color:#5C76F6;text-decoration:none;line-height:1.7;margin-bottom:3px">◷ ${escapeHtml(e.title)}<span style="font-size:11px;font-weight:400;color:#5C76F6;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
       ),
     ].join("")
 
     iw.setContent(`
-      <div style="font-family:system-ui,sans-serif;padding:4px 2px 4px;min-width:220px;max-width:280px">
-        <p style="font-weight:700;font-size:14px;margin:0 0 2px;color:#111">${escapeHtml(museum.name)}</p>
-        <p style="font-size:11px;color:#6b7280;margin:0 0 8px">${escapeHtml(museum.prefecture)}</p>
-        ${rows || `<p style="font-size:12px;color:#9ca3af;margin:0 0 8px">開催中の展覧会はありません</p>`}
+      <div style="font-family:'Noto Sans JP',sans-serif;padding:4px 2px 4px;min-width:220px;max-width:280px">
+        <p style="font-family:'Zen Kaku Gothic New',sans-serif;font-weight:700;font-size:15px;margin:0 0 2px;color:#111">${escapeHtml(museum.name)}</p>
+        <p style="font-size:11px;font-weight:400;color:#6b7280;margin:0 0 8px">${escapeHtml(museum.prefecture)}</p>
+        ${rows || `<p style="font-size:12px;font-weight:400;color:#9ca3af;margin:0 0 8px">開催中の展覧会はありません</p>`}
         <a href="/museums/${museum.id}"
-           style="display:inline-block;margin-top:6px;font-size:11px;background:#111;color:#fff;border-radius:4px;padding:4px 10px;text-decoration:none">
+           style="display:inline-block;margin-top:6px;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:700;background:#111;color:#fff;border-radius:4px;padding:5px 12px;text-decoration:none">
           美術館を見る →
         </a>
       </div>

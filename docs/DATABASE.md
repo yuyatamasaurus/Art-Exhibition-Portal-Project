@@ -84,7 +84,7 @@ auth.users (Supabase 管理)
 | `created_at` | TIMESTAMPTZ | | |
 | `updated_at` | TIMESTAMPTZ | | |
 
-> **未実装:** `display_name` / `bio` の編集フォームは未実装。マイページでは表示のみ。
+> **編集:** `display_name` / `bio` はマイページの「プロフィールを編集」パネルから変更できる（`updateProfileAction` Server Action 経由）。`username` は変更不可。
 
 ---
 
@@ -111,9 +111,9 @@ auth.users (Supabase 管理)
 | `exhibition_id` | UUID | FK → exhibitions(id) ON DELETE CASCADE, NOT NULL | |
 | `body` | TEXT | NOT NULL | 感想テキスト（空文字許容） |
 | `tags` | TEXT[] | | 選択したタグ配列 |
-| `visit_time` | TEXT | | 入場時間帯（ラジオ選択値） |
-| `entry_wait` | TEXT | | 入場待ち（ラジオ選択値） |
-| `comfort` | TEXT | | 快適さ（ラジオ選択値） |
+| `visit_time` | TEXT | | 滞在時間（ラジオ選択値: 1時間未満 / 1〜2時間 / 2時間以上） |
+| `entry_wait` | TEXT | | 混雑感（ラジオ選択値: すいてた / 普通 / 混んでた） |
+| `comfort` | TEXT | | **廃止済み** — カラムは残存するが新規レビューでは常に NULL。旧データにのみ値あり |
 | `is_holiday` | BOOLEAN | | 訪問日が土日祝なら true。NULL = 旧データ（判定前） |
 | `likes_count` | INTEGER | DEFAULT 0 | いいね数（トリガーで自動同期） |
 | `created_at` | TIMESTAMPTZ | | |
@@ -146,7 +146,7 @@ auth.users (Supabase 管理)
 | `created_at` | TIMESTAMPTZ | | |
 | | | UNIQUE (user_id, review_id) | 1ユーザー1口コミ1いいね |
 
-> **UI 未実装:** DB スキーマ・RLS・いいね数トリガー（`trg_sync_review_likes_count`）は定義済みだが、フロントエンドのいいね機能は未実装。`reviews.likes_count` カラムも存在するが UI には表示されていない。
+> **UI 実装済み:** `ReviewLikeButton` コンポーネント（`components/reviews/ReviewLikeButton.tsx`）から `toggleLikeAction`（`app/reviews/actions.ts`）を呼び出す。DB トリガーが `reviews.likes_count` を自動同期。展覧会詳細・トップページ新着口コミ・マイページ訪問記録の全3箇所に表示。
 
 ---
 
