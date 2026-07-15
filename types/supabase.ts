@@ -70,6 +70,8 @@ export type Database = {
           admission_fee_adult: number | null
           official_url: string | null
           poster_image_url: string | null
+          ai_editorial: import("./database").AiEditorial | null
+          ai_editorial_updated_at: string | null
           wishlist_count: number
           created_at: string
           updated_at: string
@@ -86,6 +88,8 @@ export type Database = {
           admission_fee_adult?: number | null
           official_url?: string | null
           poster_image_url?: string | null
+          ai_editorial?: import("./database").AiEditorial | null
+          ai_editorial_updated_at?: string | null
           wishlist_count?: number
           created_at?: string
           updated_at?: string
@@ -102,6 +106,8 @@ export type Database = {
           admission_fee_adult?: number | null
           official_url?: string | null
           poster_image_url?: string | null
+          ai_editorial?: import("./database").AiEditorial | null
+          ai_editorial_updated_at?: string | null
           wishlist_count?: number
           updated_at?: string
         }

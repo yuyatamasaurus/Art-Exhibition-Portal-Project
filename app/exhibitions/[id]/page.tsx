@@ -267,6 +267,44 @@ export default async function ExhibitionDetailPage({ params }: Props) {
             <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{exhibition.description}</p>
           </section>
         )}
+
+        {/* AI編集部コメント */}
+        {exhibition.ai_editorial && (
+          <section className="mb-8 border border-warm-border rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3 bg-[#FBFBF0] border-b border-warm-border">
+              <h2 className="font-bold text-sm text-foreground">編集部コメント</h2>
+              <span className="text-[10px] text-warm-muted bg-white border border-warm-border px-2 py-0.5 rounded-full">
+                AI生成
+              </span>
+            </div>
+            <div className="px-5 py-4 space-y-4 bg-white">
+              <p className="text-sm text-gray-700 leading-relaxed">
+                {exhibition.ai_editorial.overview}
+              </p>
+              {exhibition.ai_editorial.highlights.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold text-warm-muted mb-2 uppercase tracking-wide">見どころ</p>
+                  <ul className="space-y-1.5">
+                    {exhibition.ai_editorial.highlights.map((h, i) => (
+                      <li key={i} className="flex gap-2 text-sm text-gray-700">
+                        <span className="text-gold shrink-0 mt-0.5">▸</span>
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {exhibition.ai_editorial.artist_intro && (
+                <div className="border-t border-warm-border pt-4">
+                  <p className="text-xs font-bold text-warm-muted mb-2 uppercase tracking-wide">アーティストについて</p>
+                  <p className="text-sm text-gray-700 leading-relaxed">
+                    {exhibition.ai_editorial.artist_intro}
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
       </ExhibitionActionsClient>
 
       {/* この美術館の他の展覧会 */}

@@ -18,6 +18,14 @@ export interface Museum {
   updated_at: string
 }
 
+export interface AiEditorial {
+  overview: string
+  highlights: string[]
+  artist_intro: string | null
+  generated_at: string
+  search_queries: string[]
+}
+
 export interface Exhibition {
   id: string
   museum_id: string
@@ -30,6 +38,8 @@ export interface Exhibition {
   admission_fee_adult: number | null
   official_url: string | null
   poster_image_url: string | null
+  ai_editorial: AiEditorial | null
+  ai_editorial_updated_at: string | null
   status: ExhibitionStatus
   wishlist_count: number
   created_at: string
@@ -125,6 +135,8 @@ export type ExhibitionRow = {
   admission_fee_adult: number | null
   official_url: string | null
   poster_image_url: string | null
+  ai_editorial: AiEditorial | null
+  ai_editorial_updated_at: string | null
   wishlist_count: number
   created_at: string
   updated_at: string
