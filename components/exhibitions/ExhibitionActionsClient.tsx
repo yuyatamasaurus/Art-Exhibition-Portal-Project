@@ -61,34 +61,26 @@ export default function ExhibitionActionsClient({
 
   return (
     <>
-      <div ref={visitButtonRef} className="border-2 border-gold rounded-xl p-4 mb-6 bg-[#FBFBF0]">
-        <div className={titleSlot
-          ? "flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4"
-          : "flex gap-3"
-        }>
-        {titleSlot && (
-          <div className="flex-1 min-w-0">{titleSlot}</div>
-        )}
-        <div className="flex gap-3 shrink-0">
-          <VisitButton
-            exhibitionId={exhibitionId}
-            userId={userId}
-            visit={visit}
-            visitCount={visitCount}
-            formOpen={visitFormOpen}
-            isUpcoming={isUpcoming}
-            onFormOpenChange={setVisitFormOpen}
-            onVisitChange={(v) => { setVisit(v); if (!v) setVisitCount((c) => Math.max(0, c - 1)) }}
-            onReviewsChange={setReviews}
-          />
-          <WishlistButton
-            exhibitionId={exhibitionId}
-            initialWishlist={initialWishlist}
-            initialWishlistCount={initialWishlistCount}
-            userId={userId}
-          />
-        </div>
-        </div>
+      {titleSlot && <div className="mb-4">{titleSlot}</div>}
+
+      <div ref={visitButtonRef} className="flex gap-3 mb-8">
+        <VisitButton
+          exhibitionId={exhibitionId}
+          userId={userId}
+          visit={visit}
+          visitCount={visitCount}
+          formOpen={visitFormOpen}
+          isUpcoming={isUpcoming}
+          onFormOpenChange={setVisitFormOpen}
+          onVisitChange={(v) => { setVisit(v); if (!v) setVisitCount((c) => Math.max(0, c - 1)) }}
+          onReviewsChange={setReviews}
+        />
+        <WishlistButton
+          exhibitionId={exhibitionId}
+          initialWishlist={initialWishlist}
+          initialWishlistCount={initialWishlistCount}
+          userId={userId}
+        />
       </div>
 
       {!visit && visitFormOpen && userId && (

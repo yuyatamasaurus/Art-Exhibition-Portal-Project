@@ -179,11 +179,11 @@ export default async function ExhibitionDetailPage({ params }: Props) {
 
       {/* ポスター画像 */}
       {exhibition.poster_image_url && (
-        <div className="mb-6 rounded-xl overflow-hidden border border-gray-200">
+        <div className="mb-8 flex justify-center">
           <img
             src={exhibition.poster_image_url}
             alt={`${exhibition.title} チラシ`}
-            className="w-full h-auto"
+            className="max-h-80 w-auto object-contain rounded-xl shadow-sm"
           />
         </div>
       )}
@@ -200,56 +200,64 @@ export default async function ExhibitionDetailPage({ params }: Props) {
         userProfile={userProfile}
         titleSlot={
           <>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="mb-2">
               <ExhibitionStatusBadge status={computedStatus} />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-1">{exhibition.title}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1 border-l-4 border-gold pl-4 leading-snug">
+              {exhibition.title}
+            </h1>
             {exhibition.title_sub && (
-              <p className="text-gray-600">{exhibition.title_sub}</p>
+              <p className="text-warm-muted pl-4 mt-1">{exhibition.title_sub}</p>
             )}
           </>
         }
       >
         {/* 基本情報 */}
-        <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6 space-y-3 text-sm">
-          <div className="flex gap-4">
-            <span className="text-gray-500 w-20 shrink-0">会場</span>
+        <div className="mb-8 text-sm divide-y divide-warm-border">
+          <div className="flex gap-4 py-3">
+            <span className="text-warm-muted w-20 shrink-0">会場</span>
             {museum ? (
-              <Link href={`/museums/${museum.id}`} className="font-medium text-blue-600 hover:underline">
+              <Link href={`/museums/${museum.id}`} className="font-medium text-terracotta hover:underline">
                 {museum.name}
               </Link>
             ) : null}
           </div>
-          <div className="flex gap-4">
-            <span className="text-gray-500 w-20 shrink-0">所在地</span>
-            <span>{museum?.prefecture} {museum?.address}</span>
+          <div className="flex gap-4 py-3">
+            <span className="text-warm-muted w-20 shrink-0">所在地</span>
+            <span className="text-foreground">{museum?.prefecture} {museum?.address}</span>
           </div>
-          <div className="flex gap-4">
-            <span className="text-gray-500 w-20 shrink-0">会期</span>
-            <span>{exhibition.start_date} ～ {exhibition.end_date}</span>
+          <div className="flex gap-4 py-3">
+            <span className="text-warm-muted w-20 shrink-0">会期</span>
+            <span className="text-foreground">{exhibition.start_date} ～ {exhibition.end_date}</span>
           </div>
           {exhibition.admission_info && (
-            <div className="flex gap-4">
-              <span className="text-gray-500 w-20 shrink-0">入場料</span>
-              <span>{exhibition.admission_info}</span>
+            <div className="flex gap-4 py-3">
+              <span className="text-warm-muted w-20 shrink-0">入場料</span>
+              <span className="text-foreground">{exhibition.admission_info}</span>
             </div>
           )}
-          {exhibition.official_url && (
+          <div className="flex items-center justify-between gap-4 py-3">
             <div className="flex gap-4">
-              <span className="text-gray-500 w-20 shrink-0">公式サイト</span>
-              <a
-                href={exhibition.official_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-terracotta hover:underline"
-              >
-                公式サイトへ
-                <svg className="w-3 h-3 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
-                  <path d="M3.5 3a.5.5 0 0 0 0 1H7.29L2.15 9.15a.5.5 0 1 0 .7.7L8 4.71V8.5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5h-5Z"/>
-                </svg>
-              </a>
+              <span className="text-warm-muted w-20 shrink-0">公式サイト</span>
+              {exhibition.official_url ? (
+                <a
+                  href={exhibition.official_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-terracotta hover:underline"
+                >
+                  公式サイトへ
+                  <svg className="w-3 h-3 shrink-0" viewBox="0 0 12 12" fill="currentColor" aria-hidden>
+                    <path d="M3.5 3a.5.5 0 0 0 0 1H7.29L2.15 9.15a.5.5 0 1 0 .7.7L8 4.71V8.5a.5.5 0 0 0 1 0v-5a.5.5 0 0 0-.5-.5h-5Z"/>
+                  </svg>
+                </a>
+              ) : <span className="text-warm-muted">—</span>}
             </div>
-          )}
+            <ShareButtons
+              title={exhibition.title}
+              url={`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/exhibitions/${exhibition.id}`}
+            />
+          </div>
         </div>
 
         {/* 説明 */}
@@ -260,14 +268,6 @@ export default async function ExhibitionDetailPage({ params }: Props) {
           </section>
         )}
       </ExhibitionActionsClient>
-
-      {/* シェアボタン */}
-      <div className="flex justify-end mb-8">
-        <ShareButtons
-          title={exhibition.title}
-          url={`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/exhibitions/${exhibition.id}`}
-        />
-      </div>
 
       {/* この美術館の他の展覧会 */}
       {relatedExhibitions.length > 0 && (
