@@ -1,23 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  /* Grand Galerie — gold, silver, black, crimson on paper white */
-  --background:       #FBFBF7;
+  /* Monotone + Indigo accent */
+  --background:       #F8F8F8;
   --foreground:       #0E0E0D;
-  --cream:            #FBFBF7;
-  --cream-dark:       #F0EFE8;
-  --canvas:           #E0DDD5;
-  --warm-gray:        #3C3C36;
-  --warm-muted:       #8A8880;
+  --cream:            #F8F8F8;
+  --cream-dark:       #EFEFEF;
+  --canvas:           #E8E8E8;
+  --warm-gray:        #3C3C3C;
+  --warm-muted:       #888888;
   --terracotta:       #3C4188;
   --terracotta-hover: #2E3272;
   --terracotta-light: #EBEBF7;
   --warm-brown:       #3C4188;
-  --warm-border:      #C0BDB5;
+  --warm-border:      #D8D8D8;
   --forest:           #3A6B52;
   --forest-light:     #E8F0EC;
-  --gold:             #E2A100;
-  --gold-light:       #FEF5DC;
+  --gold:             #C8960A;
+  --gold-light:       #F5F0E0;
   --crimson:          #9B1C2E;
   --crimson-light:    #F6EAED;
 }
