@@ -70,17 +70,13 @@ export default async function MuseumDetailPage({ params }: Props) {
   const ended = exhibitions.filter((e) => e.status === "ended")
 
   // Google Maps Embed URL を構築
-  // 緯度経度がある場合は /v1/view（座標表示専用）を使う。
-  // /v1/place に座標を渡すと "場所の情報を読み込めませんでした" が出るため。
+  // /v1/place に名称+住所を渡すと「選択状態」で表示される。
+  // 座標を q= に渡すと Place 未一致エラーになるため、常に名称で検索する。
   const mapsApiKey = process.env.GOOGLE_MAPS_API_KEY
   let mapsEmbedUrl: string | null = null
   if (mapsApiKey) {
-    if (museum.latitude != null && museum.longitude != null) {
-      mapsEmbedUrl = `https://www.google.com/maps/embed/v1/view?key=${mapsApiKey}&center=${museum.latitude},${museum.longitude}&zoom=16&language=ja`
-    } else {
-      const query = museum.address ? `${museum.name} ${museum.address}` : museum.name
-      mapsEmbedUrl = `https://www.google.com/maps/embed/v1/place?key=${mapsApiKey}&q=${encodeURIComponent(query)}&language=ja&zoom=16`
-    }
+    const query = museum.address ? `${museum.name} ${museum.address}` : museum.name
+    mapsEmbedUrl = `https://www.google.com/maps/embed/v1/place?key=${mapsApiKey}&q=${encodeURIComponent(query)}&language=ja&zoom=16`
   }
 
   return (
