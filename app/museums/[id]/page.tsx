@@ -69,17 +69,18 @@ export default async function MuseumDetailPage({ params }: Props) {
   const ongoingOrUpcoming = exhibitions.filter((e) => e.status !== "ended")
   const ended = exhibitions.filter((e) => e.status === "ended")
 
-  // Google Maps Embed URL を構築（緯度経度 > 住所 > 美術館名 の優先順）
+  // Google Maps Embed URL を構築
+  // 緯度経度がある場合は /v1/view（座標表示専用）を使う。
+  // /v1/place に座標を渡すと "場所の情報を読み込めませんでした" が出るため。
   const mapsApiKey = process.env.GOOGLE_MAPS_API_KEY
   let mapsEmbedUrl: string | null = null
   if (mapsApiKey) {
-    const query =
-      museum.latitude != null && museum.longitude != null
-        ? `${museum.latitude},${museum.longitude}`
-        : museum.address
-        ? `${museum.name} ${museum.address}`
-        : museum.name
-    mapsEmbedUrl = `https://www.google.com/maps/embed/v1/place?key=${mapsApiKey}&q=${encodeURIComponent(query)}&language=ja&zoom=16`
+    if (museum.latitude != null && museum.longitude != null) {
+      mapsEmbedUrl = `https://www.google.com/maps/embed/v1/view?key=${mapsApiKey}&center=${museum.latitude},${museum.longitude}&zoom=16&language=ja`
+    } else {
+      const query = museum.address ? `${museum.name} ${museum.address}` : museum.name
+      mapsEmbedUrl = `https://www.google.com/maps/embed/v1/place?key=${mapsApiKey}&q=${encodeURIComponent(query)}&language=ja&zoom=16`
+    }
   }
 
   return (
