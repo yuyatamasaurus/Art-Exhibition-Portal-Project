@@ -214,7 +214,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
       >
         {/* 基本情報 */}
         <div className="mb-8 text-sm divide-y divide-warm-border">
-          <div className="flex gap-4 py-3">
+          <div className="flex gap-4 py-1.5">
             <span className="text-warm-muted w-20 shrink-0">会場</span>
             {museum ? (
               <Link href={`/museums/${museum.id}`} className="font-medium text-terracotta hover:underline">
@@ -222,21 +222,21 @@ export default async function ExhibitionDetailPage({ params }: Props) {
               </Link>
             ) : null}
           </div>
-          <div className="flex gap-4 py-3">
+          <div className="flex gap-4 py-1.5">
             <span className="text-warm-muted w-20 shrink-0">所在地</span>
             <span className="text-foreground">{museum?.prefecture} {museum?.address}</span>
           </div>
-          <div className="flex gap-4 py-3">
+          <div className="flex gap-4 py-1.5">
             <span className="text-warm-muted w-20 shrink-0">会期</span>
             <span className="text-foreground">{exhibition.start_date} ～ {exhibition.end_date}</span>
           </div>
           {exhibition.admission_info && (
-            <div className="flex gap-4 py-3">
+            <div className="flex gap-4 py-1.5">
               <span className="text-warm-muted w-20 shrink-0">入場料</span>
               <span className="text-foreground">{exhibition.admission_info}</span>
             </div>
           )}
-          <div className="flex items-center justify-between gap-4 py-3">
+          <div className="flex items-center justify-between gap-4 py-1.5">
             <div className="flex gap-4">
               <span className="text-warm-muted w-20 shrink-0">公式サイト</span>
               {exhibition.official_url ? (

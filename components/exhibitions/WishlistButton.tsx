@@ -64,7 +64,7 @@ export default function WishlistButton({ exhibitionId, userId, initialWishlist, 
       <button
         onClick={toggle}
         disabled={loading}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-sm transition-colors disabled:opacity-50 ${
+        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors disabled:opacity-50 ${
           wishlist
             ? "text-orange-600 border border-orange-300 bg-orange-50 hover:bg-orange-100"
             : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 hover:shadow-sm"

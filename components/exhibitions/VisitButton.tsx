@@ -99,7 +99,7 @@ export default function VisitButton({
           <button
             disabled
             title="この展覧会はまだ始まっていません"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm
+            className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-medium text-xs
                        bg-gray-100 border border-gray-200 text-gray-400 cursor-not-allowed"
           >
             📍 まだ開催前
@@ -110,7 +110,7 @@ export default function VisitButton({
         ) : (
           <button
             onClick={handleClick}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium text-sm transition-colors ${
+            className={`flex items-center gap-1 px-3 py-1.5 rounded-lg font-medium text-xs transition-colors ${
               visit
                 ? "bg-green-100 text-green-800 hover:bg-green-200 border border-green-300"
                 : "bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 hover:shadow-sm"

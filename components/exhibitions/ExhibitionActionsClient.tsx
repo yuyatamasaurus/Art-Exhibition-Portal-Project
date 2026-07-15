@@ -63,7 +63,7 @@ export default function ExhibitionActionsClient({
     <>
       {titleSlot && <div className="mb-4">{titleSlot}</div>}
 
-      <div ref={visitButtonRef} className="flex gap-3 mb-8">
+      <div ref={visitButtonRef} className="flex justify-end gap-2 mb-6">
         <VisitButton
           exhibitionId={exhibitionId}
           userId={userId}
