@@ -225,9 +225,11 @@ export default async function HomePage({
                 すべて見る →
               </Link>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
               {followedExhibitions.map((e) => (
-                <ExhibitionCard key={e.id} exhibition={e} />
+                <div key={e.id} className="w-[calc(50vw-20px)] sm:w-[240px] shrink-0 flex flex-col">
+                  <ExhibitionCard exhibition={e} />
+                </div>
               ))}
             </div>
           </section>
@@ -261,9 +263,11 @@ export default async function HomePage({
                   すべて見る →
                 </Link>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 {ongoingExhibitions.map((e) => (
-                  <ExhibitionCard key={e.id} exhibition={e} />
+                  <div key={e.id} className="w-[calc(50vw-20px)] sm:w-[240px] shrink-0 flex flex-col">
+                    <ExhibitionCard exhibition={e} />
+                  </div>
                 ))}
               </div>
             </section>
@@ -290,9 +294,11 @@ export default async function HomePage({
                   すべて見る →
                 </Link>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                 {upcomingExhibitions.map((e) => (
-                  <ExhibitionCard key={e.id} exhibition={e} />
+                  <div key={e.id} className="w-[calc(50vw-20px)] sm:w-[240px] shrink-0 flex flex-col">
+                    <ExhibitionCard exhibition={e} />
+                  </div>
                 ))}
               </div>
             </section>
