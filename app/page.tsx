@@ -168,14 +168,14 @@ export default async function HomePage({
     <div>
       {/* ヒーロー（バナーバー） */}
       <section className="border-b border-warm-border bg-cream">
-        <div className="max-w-5xl mx-auto px-6 py-5 flex items-center justify-between gap-6">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground leading-tight shrink-0">
+        <div className="max-w-5xl mx-auto px-4 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6">
+          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground leading-tight">
             美術館へ、今週末。
           </h1>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/exhibitions"
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded
                          bg-terracotta text-white font-display font-medium text-sm tracking-wide
                          hover:bg-terracotta-hover transition-colors"
             >
@@ -186,7 +186,7 @@ export default async function HomePage({
             </Link>
             <Link
               href="/museums/map"
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full
+              className="inline-flex items-center gap-1.5 px-5 py-2 rounded
                          border border-warm-border text-warm-gray font-display font-medium text-sm tracking-wide
                          hover:border-terracotta/40 hover:text-terracotta transition-colors"
             >
@@ -199,21 +199,21 @@ export default async function HomePage({
         </div>
       </section>
 
-      <div className="max-w-5xl mx-auto px-4 py-14">
+      <div className="max-w-5xl mx-auto px-4 py-8 sm:py-14">
 
         {/* フォロー中の美術館の展覧会 */}
         {followedExhibitions.length > 0 && (
-          <section className="mb-16">
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-end gap-4">
-                <span className="text-5xl font-serif font-bold text-gold/40 leading-none select-none" aria-hidden>
+          <section className="mb-10 sm:mb-16">
+            <div className="flex items-center justify-between mb-4 sm:mb-8">
+              <div className="flex items-end gap-3 sm:gap-4">
+                <span className="text-4xl sm:text-5xl font-serif font-bold text-gold/40 leading-none select-none" aria-hidden>
                   ★
                 </span>
                 <div>
                   <p className="text-xs tracking-[0.35em] text-gold font-display mb-0.5">
                     FOLLOWED MUSEUMS
                   </p>
-                  <h2 className="font-serif text-2xl font-bold text-foreground">
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-foreground">
                     フォロー中の美術館の展覧会
                   </h2>
                 </div>
@@ -225,11 +225,9 @@ export default async function HomePage({
                 すべて見る →
               </Link>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {followedExhibitions.map((e) => (
-                <div key={e.id} className="min-w-[240px] w-[240px] shrink-0 flex flex-col">
-                  <ExhibitionCard exhibition={e} />
-                </div>
+                <ExhibitionCard key={e.id} exhibition={e} />
               ))}
             </div>
           </section>
@@ -244,17 +242,14 @@ export default async function HomePage({
 
           {/* 開催中の注目の展示会 */}
           {ongoingExhibitions.length > 0 && (
-            <section className="mt-10 mb-16">
-              <div className="flex items-center justify-between mb-8">
+            <section className="mt-6 sm:mt-10 mb-10 sm:mb-16">
+              <div className="flex items-center justify-between mb-4 sm:mb-8">
                 <div className="flex items-end gap-4">
-                  <span className="text-5xl font-serif font-bold text-gold/40 leading-none select-none" aria-hidden>
-                    01
-                  </span>
                   <div>
                     <p className="text-xs tracking-[0.35em] text-gold font-display mb-0.5">
                       FEATURED EXHIBITIONS
                     </p>
-                    <h2 className="font-serif text-2xl font-bold text-foreground">
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-foreground">
                       {activeArea ? `${activeArea}で開催中の注目の展示会` : "開催中の注目の展示会"}
                     </h2>
                   </div>
@@ -266,11 +261,9 @@ export default async function HomePage({
                   すべて見る →
                 </Link>
               </div>
-              <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {ongoingExhibitions.map((e) => (
-                  <div key={e.id} className="min-w-[240px] w-[240px] shrink-0 flex flex-col">
-                    <ExhibitionCard exhibition={e} />
-                  </div>
+                  <ExhibitionCard key={e.id} exhibition={e} />
                 ))}
               </div>
             </section>
@@ -278,17 +271,14 @@ export default async function HomePage({
 
           {/* 今後注目の展示会 */}
           {upcomingExhibitions.length > 0 && (
-            <section className="mb-16">
-              <div className="flex items-center justify-between mb-8">
+            <section className="mb-10 sm:mb-16">
+              <div className="flex items-center justify-between mb-4 sm:mb-8">
                 <div className="flex items-end gap-4">
-                  <span className="text-5xl font-serif font-bold text-gold/40 leading-none select-none" aria-hidden>
-                    02
-                  </span>
                   <div>
                     <p className="text-xs tracking-[0.35em] text-gold font-display mb-0.5">
                       UPCOMING EXHIBITIONS
                     </p>
-                    <h2 className="font-serif text-2xl font-bold text-foreground">
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-foreground">
                       {activeArea ? `${activeArea}で今後注目の展示会` : "今後注目の展示会"}
                     </h2>
                   </div>
@@ -300,11 +290,9 @@ export default async function HomePage({
                   すべて見る →
                 </Link>
               </div>
-              <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {upcomingExhibitions.map((e) => (
-                  <div key={e.id} className="min-w-[240px] w-[240px] shrink-0 flex flex-col">
-                    <ExhibitionCard exhibition={e} />
-                  </div>
+                  <ExhibitionCard key={e.id} exhibition={e} />
                 ))}
               </div>
             </section>
@@ -314,14 +302,11 @@ export default async function HomePage({
         {/* 新着口コミ（03）はコンテナの外 → エリアフィルターstickyはここでは外れる */}
         <section>
           <div className="flex items-end gap-4 mb-6">
-            <span className="text-5xl font-serif font-bold text-gold/40 leading-none select-none" aria-hidden>
-              03
-            </span>
             <div>
               <p className="text-xs tracking-[0.35em] text-gold font-display mb-0.5">
                 LATEST REVIEWS
               </p>
-              <h2 className="font-serif text-2xl font-bold text-foreground">
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-foreground">
                 新着口コミ
               </h2>
             </div>
