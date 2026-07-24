@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import type { Metadata } from "next"
 import type { Profile } from "@/types/database"
 import ProfileSection from "@/components/mypage/ProfileSection"
@@ -23,11 +24,22 @@ interface WishlistWithExhibition {
   } | null
 }
 
+type FollowedExhibitionItem = {
+  id: string
+  title: string
+  start_date: string
+  end_date: string
+  poster_image_url: string | null
+  museum: { id: string; name: string; prefecture: string } | null
+}
+
 export default async function MyPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect("/login")
+
+  const today = new Date().toISOString().split("T")[0]!
 
   const [
     { data: rawVisits },
@@ -53,13 +65,26 @@ export default async function MyPage() {
       .eq("user_id", user.id),
     supabase
       .from("museum_follows" as never)
-      .select("museum_id, museum:museums(id, name, prefecture)")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false }) as unknown as Promise<{ data: { museum_id: string; museum: { id: string; name: string; prefecture: string } | null }[] | null }>,
+      .select("museum_id")
+      .eq("user_id", user.id) as unknown as Promise<{ data: { museum_id: string }[] | null }>,
   ])
 
   const profile = rawProfile as Profile | null
   if (!profile) redirect("/login")
+
+  // フォロー中美術館の新着展覧会（2-stage query）
+  const followedMuseumIds = (rawFollows ?? []).map(f => f.museum_id)
+  let followedExhibitions: FollowedExhibitionItem[] = []
+  if (followedMuseumIds.length > 0) {
+    const { data } = await supabase
+      .from("exhibitions")
+      .select("id, title, start_date, end_date, poster_image_url, museum:museums(id, name, prefecture)")
+      .in("museum_id", followedMuseumIds)
+      .gte("end_date", today)
+      .order("start_date", { ascending: true })
+      .limit(6)
+    followedExhibitions = (data ?? []) as FollowedExhibitionItem[]
+  }
 
   const visits = (rawVisits ?? []) as unknown as {
     id: string
@@ -122,79 +147,63 @@ export default async function MyPage() {
     visits.flatMap((v) => (v.exhibition?.museum ? [v.exhibition.museum.id] : []))
   ).size
 
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
+
+      {/* 1. プロフィール */}
       <ProfileSection profile={profile} email={user.email ?? ""} />
 
-      {/* 訪問数サマリー */}
-      <div className="grid grid-cols-3 gap-3 mb-10">
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 text-center">
-          <p className="text-3xl font-bold text-gray-900">{visits.length}</p>
-          <p className="text-xs text-gray-500 mt-1">累計訪問</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 text-center">
-          <p className="text-3xl font-bold text-gray-900">{thisYearVisits.length}</p>
-          <p className="text-xs text-gray-500 mt-1">今年の訪問</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 text-center">
-          <p className="text-3xl font-bold text-gray-900">{uniqueMuseums}</p>
-          <p className="text-xs text-gray-500 mt-1">訪問美術館</p>
-        </div>
-      </div>
-
-      {/* カレンダー */}
+      {/* 2. カレンダー */}
       <CalendarSection wishlists={wishlists} visits={visits} />
 
-      {/* 行きたいリスト */}
-      {wishlists.length > 0 && <WishlistSection wishlists={wishlists} />}
+      {/* 3. 行きたいリスト（3件プレビュー、展開可能） */}
+      <WishlistSection wishlists={wishlists} initialLimit={3} />
 
-      {/* フォロー中の美術館 */}
-      {(rawFollows ?? []).length > 0 && (
+      {/* 4. フォロー中美術館の新着展覧会 */}
+      {followedExhibitions.length > 0 && (
         <section className="mb-10">
-          <h2 className="font-bold text-lg mb-4">
-            フォロー中の美術館（{(rawFollows ?? []).length}館）
-          </h2>
+          <h2 className="font-bold text-lg mb-4">フォロー中美術館の新着展覧会</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(rawFollows ?? []).map((f) => {
-              const m = f.museum
-              if (!m) return null
-              return (
-                <a
-                  key={f.museum_id}
-                  href={`/museums/${m.id}`}
-                  className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition-shadow group"
-                >
-                  <div>
-                    <p className="text-sm font-medium text-gray-800 group-hover:text-terracotta transition-colors">
-                      {m.name}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">{m.prefecture}</p>
-                  </div>
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-gray-300 group-hover:text-terracotta transition-colors shrink-0">
-                    <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
-                  </svg>
-                </a>
-              )
-            })}
+            {followedExhibitions.map((ex) => (
+              <Link
+                key={ex.id}
+                href={`/exhibitions/${ex.id}`}
+                className="flex items-start border border-line rounded-xl overflow-hidden hover:shadow-sm transition-shadow bg-white"
+              >
+                <div className="w-24 shrink-0 bg-paper-dim overflow-hidden self-stretch">
+                  {ex.poster_image_url ? (
+                    <img src={ex.poster_image_url} alt={ex.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-2xl min-h-[80px]">🖼️</div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 px-3 py-3">
+                  <p className="text-xs text-muted">{ex.museum?.prefecture} · {ex.museum?.name}</p>
+                  <p className="font-medium text-sm text-ink line-clamp-2 mt-0.5">{ex.title}</p>
+                  <p className="text-xs text-muted mt-1">{ex.start_date} ～ {ex.end_date}</p>
+                </div>
+              </Link>
+            ))}
           </div>
-          <a
-            href="/exhibitions?followed=1"
-            className="mt-3 inline-block text-sm text-warm-muted hover:text-terracotta transition-colors"
-          >
-            フォロー中の美術館の展覧会を見る →
-          </a>
         </section>
       )}
 
-      {/* 訪問記録 */}
-      <section>
-        <h2 className="font-bold text-lg mb-4">訪問記録 ({visitItems.length}件)</h2>
+      {/* 6. 訪問記録（全件・編集可能） */}
+      <section id="visit-history" className="mb-10">
+        <h2 className="font-bold text-lg mb-4">訪問記録（{visitItems.length}件）</h2>
         {visitItems.length === 0 ? (
-          <p className="text-gray-500 text-sm">まだ訪問記録がありません。展覧会ページから「行った」を記録しましょう。</p>
+          <p className="text-muted text-sm">まだ訪問記録がありません。展覧会ページから「行った」を記録しましょう。</p>
         ) : (
-          <VisitHistorySection visits={visitItems} userId={user.id} />
+          <VisitHistorySection visits={visitItems} userId={user.id} initialLimit={5} />
         )}
       </section>
+
+      {/* 統計サマリー */}
+      <p className="text-sm text-muted text-center pb-4">
+        累計 {visits.length}回訪問 · 今年 {thisYearVisits.length}回 · {uniqueMuseums}館
+      </p>
+
     </div>
   )
 }

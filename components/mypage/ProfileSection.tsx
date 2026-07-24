@@ -135,7 +135,7 @@ export default function ProfileSection({
               className="w-14 h-14 rounded-full object-cover"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-canvas flex items-center justify-center text-2xl font-bold text-warm-gray">
+            <div className="w-14 h-14 rounded-full bg-canvas flex items-center justify-center text-2xl font-bold text-muted">
               {initials}
             </div>
           )}
@@ -157,15 +157,15 @@ export default function ProfileSection({
         <div className="flex-1 min-w-0">
           <h1 className="font-bold text-xl text-foreground">{profile.display_name ?? profile.username}</h1>
           {avatarError && <p className="text-xs text-red-500 mt-0.5">{avatarError}</p>}
-          <p className="text-sm text-warm-muted">@{profile.username}</p>
+          <p className="text-sm text-muted">@{profile.username}</p>
           {profile.bio && (
-            <p className="text-sm text-warm-gray mt-1 whitespace-pre-wrap">{profile.bio}</p>
+            <p className="text-sm text-muted mt-1 whitespace-pre-wrap">{profile.bio}</p>
           )}
         </div>
         <div className="flex flex-col gap-2 shrink-0">
           <button
             onClick={openProfileModal}
-            className="text-sm text-warm-gray hover:text-foreground border border-warm-border rounded-md px-3 py-1.5 transition-colors w-full text-center"
+            className="text-sm text-muted hover:text-foreground border border-line rounded-md px-3 py-1.5 transition-colors w-full text-center"
           >
             プロフィール編集
           </button>
@@ -187,11 +187,11 @@ export default function ProfileSection({
         >
           <div className="bg-cream w-full max-w-md rounded-2xl flex flex-col shadow-2xl max-h-[90vh] overflow-y-auto">
             {/* ヘッダー */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-warm-border sticky top-0 bg-cream z-10">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-cream z-10">
               <h2 className="font-display font-bold text-base text-foreground">プロフィール編集</h2>
               <button
                 onClick={() => setIsProfileModalOpen(false)}
-                className="text-warm-muted hover:text-foreground transition-colors text-xl leading-none"
+                className="text-muted hover:text-foreground transition-colors text-xl leading-none"
                 aria-label="閉じる"
               >
                 ×
@@ -201,7 +201,7 @@ export default function ProfileSection({
             <div className="px-6 py-5 space-y-6">
               {/* 表示名・ID・都道府県・自己紹介 */}
               <form action={handleProfileSubmit} className="space-y-4">
-                <p className="text-xs font-bold text-warm-muted uppercase tracking-widest">プロフィール</p>
+                <p className="text-xs font-bold text-muted uppercase tracking-widest">プロフィール</p>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">表示名</label>
                   <input
@@ -210,9 +210,9 @@ export default function ProfileSection({
                     defaultValue={profile.display_name ?? ""}
                     maxLength={30}
                     placeholder="例: 田中 花子"
-                    className="w-full border border-warm-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta bg-white"
+                    className="w-full border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy bg-white"
                   />
-                  <p className="text-xs text-warm-muted mt-1">30文字以内</p>
+                  <p className="text-xs text-muted mt-1">30文字以内</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">ユーザーID</label>
@@ -224,16 +224,16 @@ export default function ProfileSection({
                     maxLength={30}
                     pattern="[a-zA-Z0-9_]+"
                     placeholder="例: art_lover_yui"
-                    className="w-full border border-warm-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta bg-white"
+                    className="w-full border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy bg-white"
                   />
-                  <p className="text-xs text-warm-muted mt-1">英数字・アンダースコアのみ、3〜30文字</p>
+                  <p className="text-xs text-muted mt-1">英数字・アンダースコアのみ、3〜30文字</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">お住まいの都道府県</label>
                   <select
                     name="prefecture"
                     defaultValue={profile.prefecture ?? ""}
-                    className="w-full border border-warm-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta bg-white"
+                    className="w-full border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy bg-white"
                   >
                     <option value="">選択しない</option>
                     {PREFECTURES.map((pref) => (
@@ -249,9 +249,9 @@ export default function ProfileSection({
                     maxLength={200}
                     rows={3}
                     placeholder="美術館・展覧会への想いを書いてみてください"
-                    className="w-full border border-warm-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta resize-none bg-white"
+                    className="w-full border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy resize-none bg-white"
                   />
-                  <p className="text-xs text-warm-muted mt-1">200文字以内</p>
+                  <p className="text-xs text-muted mt-1">200文字以内</p>
                 </div>
                 {profileMessage && (
                   <p className={`text-sm ${profileMessage.type === "error" ? "text-red-600" : "text-green-600"}`}>
@@ -261,24 +261,24 @@ export default function ProfileSection({
                 <button
                   type="submit"
                   disabled={isProfilePending}
-                  className="w-full bg-terracotta hover:bg-terracotta-hover text-white py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
+                  className="w-full bg-navy hover:bg-navy-hover text-white py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
                 >
                   {isProfilePending ? "保存中..." : "保存する"}
                 </button>
               </form>
 
-              <hr className="border-warm-border" />
+              <hr className="border-line" />
 
               {/* メールアドレス変更 */}
               <form action={handleEmailSubmit} className="space-y-4 pb-1">
-                <p className="text-xs font-bold text-warm-muted uppercase tracking-widest">メールアドレス変更</p>
-                <p className="text-xs text-warm-muted">現在: {email}</p>
+                <p className="text-xs font-bold text-muted uppercase tracking-widest">メールアドレス変更</p>
+                <p className="text-xs text-muted">現在: {email}</p>
                 <input
                   type="email"
                   name="email"
                   placeholder="新しいメールアドレス"
                   required
-                  className="w-full border border-warm-border rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta bg-white"
+                  className="w-full border border-line rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy bg-white"
                 />
                 {emailMessage && (
                   <p className={`text-sm ${emailMessage.type === "error" ? "text-red-600" : "text-green-600"}`}>
@@ -288,7 +288,7 @@ export default function ProfileSection({
                 <button
                   type="submit"
                   disabled={isEmailPending}
-                  className="w-full bg-terracotta hover:bg-terracotta-hover text-white py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
+                  className="w-full bg-navy hover:bg-navy-hover text-white py-2.5 rounded-lg text-sm font-medium disabled:opacity-50 transition-colors"
                 >
                   {isEmailPending ? "送信中..." : "確認メールを送信"}
                 </button>
@@ -307,11 +307,11 @@ export default function ProfileSection({
         >
           <div className="bg-cream w-full max-w-sm rounded-2xl shadow-2xl p-6">
             <h2 className="font-display font-bold text-base text-foreground mb-2">ログアウト</h2>
-            <p className="text-sm text-warm-gray mb-6">本当にログアウトしてよろしいですか？</p>
+            <p className="text-sm text-muted mb-6">本当にログアウトしてよろしいですか？</p>
             <div className="flex gap-3">
               <button
                 onClick={() => setIsLogoutModalOpen(false)}
-                className="flex-1 border border-warm-border text-warm-gray hover:text-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
+                className="flex-1 border border-line text-muted hover:text-foreground rounded-lg py-2.5 text-sm font-medium transition-colors"
               >
                 戻る
               </button>

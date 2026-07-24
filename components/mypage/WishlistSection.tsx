@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 
 interface WishlistItem {
@@ -18,8 +18,11 @@ interface WishlistItem {
 
 type Filter = "active" | "all"
 
-export default function WishlistSection({ wishlists }: { wishlists: WishlistItem[] }) {
+export default function WishlistSection({ wishlists, initialLimit }: { wishlists: WishlistItem[], initialLimit?: number }) {
   const [filter, setFilter] = useState<Filter>("active")
+  const [expanded, setExpanded] = useState(false)
+
+  useEffect(() => { setExpanded(false) }, [filter])
 
   const today = new Date().toISOString().split("T")[0]!
 
@@ -27,6 +30,9 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
   const displayed = filter === "active"
     ? wishlists.filter((w) => w.exhibition && w.exhibition.end_date >= today)
     : wishlists
+
+  const limitedItems = initialLimit && !expanded ? displayed.slice(0, initialLimit) : displayed
+  const hasMore = !!initialLimit && !expanded && displayed.length > initialLimit
 
   return (
     <section className="mb-10">
@@ -42,7 +48,7 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
               className={`text-xs px-3 py-1.5 rounded-md transition-colors ${
                 filter === f
                   ? "bg-white font-medium text-foreground shadow-sm"
-                  : "text-warm-muted hover:text-foreground"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               {f === "active" ? "開催予定・開催中" : "すべて"}
@@ -52,14 +58,14 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
       </div>
 
       {displayed.length === 0 ? (
-        <p className="text-warm-muted text-sm">
+        <p className="text-muted text-sm">
           {filter === "active"
             ? "開催予定・開催中の行きたい展覧会はありません。"
             : "行きたいリストはまだありません。"}
         </p>
       ) : (
         <div className="space-y-3">
-          {displayed.map((w) => {
+          {limitedItems.map((w) => {
             const ex = w.exhibition
             if (!ex) return null
             const isOngoing = ex.start_date <= today && ex.end_date >= today
@@ -69,7 +75,7 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
             const isEnded = ex.end_date < today
             const statusLabel = isEnded ? "会期終了" : isOngoing ? "開催中" : "開催予定"
             const statusColor = isEnded
-              ? "text-gray-400 bg-gray-50 border-gray-200"
+              ? "text-muted bg-paper-dim border-line"
               : isOngoing
                 ? "text-green-700 bg-green-50 border-green-200"
                 : "text-blue-700 bg-blue-50 border-blue-200"
@@ -78,10 +84,10 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
               <Link
                 key={w.id}
                 href={`/exhibitions/${ex.id}`}
-                className="flex items-start border border-warm-border rounded-xl overflow-hidden hover:shadow-sm transition-shadow bg-white h-32"
+                className="flex items-start border border-line rounded-xl overflow-hidden hover:shadow-sm transition-shadow bg-white h-32"
               >
                 {/* サムネイル */}
-                <div className="w-28 shrink-0 bg-gray-100 h-full overflow-hidden">
+                <div className="w-28 shrink-0 bg-paper-dim h-full overflow-hidden">
                   {ex.poster_image_url ? (
                     <img
                       src={ex.poster_image_url}
@@ -89,7 +95,7 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-gray-300 text-2xl">
+                    <div className="w-full h-full flex items-center justify-center text-2xl">
                       🖼️
                     </div>
                   )}
@@ -107,13 +113,21 @@ export default function WishlistSection({ wishlists }: { wishlists: WishlistItem
                     )}
                   </div>
                   <p className="font-medium text-sm text-foreground line-clamp-2">{ex.title}</p>
-                  <p className="text-xs text-warm-muted">{ex.museum.prefecture} · {ex.museum.name}</p>
-                  <p className="text-xs text-warm-muted">{ex.start_date} ～ {ex.end_date}</p>
+                  <p className="text-xs text-muted">{ex.museum.prefecture} · {ex.museum.name}</p>
+                  <p className="text-xs text-muted">{ex.start_date} ～ {ex.end_date}</p>
                 </div>
               </Link>
             )
           })}
         </div>
+      )}
+      {hasMore && (
+        <button
+          onClick={() => setExpanded(true)}
+          className="mt-3 w-full py-2.5 text-sm text-muted hover:text-navy border border-line rounded-xl transition-colors"
+        >
+          もっと見る（残り{displayed.length - initialLimit!}件）
+        </button>
       )}
     </section>
   )

@@ -173,7 +173,7 @@ function CalCard({
     <Link
       href={`/exhibitions/${id}`}
       className="w-44 shrink-0 bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl
-                 transition-all duration-300 hover:-translate-y-1 border border-warm-border group"
+                 transition-all duration-300 hover:-translate-y-1 border border-line group"
     >
       {/* Image */}
       <div className="aspect-[4/3] overflow-hidden bg-canvas relative">
@@ -185,7 +185,7 @@ function CalCard({
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <span className="font-serif text-warm-muted text-xs">画像なし</span>
+            <span className="font-serif text-muted text-xs">画像なし</span>
           </div>
         )}
         <div className="absolute top-2 left-2">
@@ -195,7 +195,7 @@ function CalCard({
       {/* Text */}
       <div className="p-3">
         {museum && (
-          <p className="text-[10px] text-warm-muted font-display tracking-wide mb-1 truncate">
+          <p className="text-[10px] text-muted font-display tracking-wide mb-1 truncate">
             {museum.prefecture} · {museum.name}
           </p>
         )}
@@ -205,7 +205,7 @@ function CalCard({
         >
           {title}
         </h3>
-        <p className="text-[10px] text-warm-muted">
+        <p className="text-[10px] text-muted">
           {start_date} ～ {end_date}
         </p>
       </div>
@@ -260,13 +260,13 @@ export default function CalendarSection({ wishlists, visits }: Props) {
     <section className="mb-10">
       <h2 className="font-bold text-lg text-foreground mb-4">マイカレンダー</h2>
 
-      <div className="bg-white border border-warm-border rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-line rounded-xl overflow-hidden shadow-sm">
         {/* Month navigation */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-warm-border bg-cream-dark">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line bg-cream-dark">
           <button
             onClick={prevMonth}
             aria-label="前の月"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-lg text-warm-gray hover:bg-warm-border transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-lg text-muted hover:bg-paper-dim transition-colors"
           >
             ‹
           </button>
@@ -276,19 +276,19 @@ export default function CalendarSection({ wishlists, visits }: Props) {
           <button
             onClick={nextMonth}
             aria-label="次の月"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-lg text-warm-gray hover:bg-warm-border transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-lg text-muted hover:bg-paper-dim transition-colors"
           >
             ›
           </button>
         </div>
 
         {/* Weekday header */}
-        <div className="grid grid-cols-7 border-b border-warm-border">
+        <div className="grid grid-cols-7 border-b border-line">
           {WEEKDAYS.map((label, i) => (
             <div
               key={label}
               className={`text-center text-[11px] py-1.5 font-medium ${
-                i === 0 ? "text-crimson" : i === 6 ? "text-blue-500" : "text-warm-muted"
+                i === 0 ? "text-crimson" : i === 6 ? "text-blue-500" : "text-muted"
               }`}
             >
               {label}
@@ -302,9 +302,9 @@ export default function CalendarSection({ wishlists, visits }: Props) {
           const maxRow = bars.length > 0 ? Math.max(...bars.map(b => b.row)) + 1 : 0
 
           return (
-            <div key={wi} className="border-b border-warm-border last:border-b-0">
+            <div key={wi} className="border-b border-line last:border-b-0">
               {/* Day cells */}
-              <div className="grid grid-cols-7 divide-x divide-warm-border">
+              <div className="grid grid-cols-7 divide-x divide-line">
                 {weekDays.map((day, di) => {
                   const dayStr = toDateStr(day)
                   const isCurrentMonth = day.getMonth() === month
@@ -329,12 +329,12 @@ export default function CalendarSection({ wishlists, visits }: Props) {
                       <div
                         className={`w-6 h-6 flex items-center justify-center text-xs font-semibold rounded-full mx-auto ${
                           isToday
-                            ? "bg-terracotta text-white"
+                            ? "bg-navy text-white"
                             : di === 0
-                            ? isCurrentMonth ? "text-crimson" : "text-warm-muted"
+                            ? isCurrentMonth ? "text-crimson" : "text-muted"
                             : di === 6
-                            ? isCurrentMonth ? "text-blue-500" : "text-warm-muted"
-                            : isCurrentMonth ? "text-foreground" : "text-warm-muted"
+                            ? isCurrentMonth ? "text-blue-500" : "text-muted"
+                            : isCurrentMonth ? "text-foreground" : "text-muted"
                         }`}
                       >
                         {day.getDate()}
@@ -365,7 +365,7 @@ export default function CalendarSection({ wishlists, visits }: Props) {
                       style={{
                         left: `${(i / 7) * 100}%`,
                         width: "1px",
-                        backgroundColor: "var(--warm-border)",
+                        backgroundColor: "var(--line)",
                         zIndex: 10,
                       }}
                     />
@@ -380,8 +380,8 @@ export default function CalendarSection({ wishlists, visits }: Props) {
                         bar.isStart ? "rounded-l" : ""
                       } ${bar.isEnd ? "rounded-r" : ""} ${
                         bar.status === "ongoing"
-                          ? "bg-terracotta text-white"
-                          : "bg-terracotta-light text-terracotta"
+                          ? "bg-navy text-white"
+                          : "bg-navy-tint text-navy"
                       }`}
                       style={{
                         left: `calc(${(bar.startCol / 7) * 100}% + 2px)`,
@@ -407,15 +407,15 @@ export default function CalendarSection({ wishlists, visits }: Props) {
 
       {/* Legend */}
       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 px-1">
-        <span className="flex items-center gap-1.5 text-xs text-warm-muted">
-          <span className="inline-block w-5 h-3 rounded-sm bg-terracotta" />
+        <span className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="inline-block w-5 h-3 rounded-sm bg-navy" />
           開催中（行きたい）
         </span>
-        <span className="flex items-center gap-1.5 text-xs text-warm-muted">
-          <span className="inline-block w-5 h-3 rounded-sm bg-terracotta-light" />
+        <span className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="inline-block w-5 h-3 rounded-sm bg-navy-tint" />
           開催予定（行きたい）
         </span>
-        <span className="flex items-center gap-1.5 text-xs text-warm-muted">
+        <span className="flex items-center gap-1.5 text-xs text-muted">
           <span className="text-gold text-sm leading-none">★</span>
           訪問済み
         </span>
@@ -432,14 +432,14 @@ export default function CalendarSection({ wishlists, visits }: Props) {
         >
           <div className="bg-cream w-full max-w-lg rounded-2xl flex flex-col shadow-2xl max-h-[85vh]">
             {/* Modal header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-warm-border rounded-t-2xl bg-cream">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-line rounded-t-2xl bg-cream">
               <h2 className="font-display font-bold text-base text-foreground">
                 {formatDayShort(selectedDay)}
               </h2>
               <button
                 onClick={() => setSelectedDay(null)}
                 aria-label="閉じる"
-                className="text-warm-muted hover:text-foreground transition-colors text-xl leading-none"
+                className="text-muted hover:text-foreground transition-colors text-xl leading-none"
               >
                 ×
               </button>
@@ -448,7 +448,7 @@ export default function CalendarSection({ wishlists, visits }: Props) {
             {/* Modal body — scrollable */}
             <div className="overflow-y-auto flex-1 px-6 py-5 space-y-6">
               {selVisits.length === 0 && selWishlists.length === 0 ? (
-                <p className="text-sm text-warm-muted">この日の展覧会情報はありません。</p>
+                <p className="text-sm text-muted">この日の展覧会情報はありません。</p>
               ) : (
                 <>
                   {/* 参加したイベント */}
@@ -509,11 +509,11 @@ export default function CalendarSection({ wishlists, visits }: Props) {
             </div>
 
             {/* Modal sticky footer — "この他に開催中の展覧会を探す" */}
-            <div className="px-6 py-4 border-t border-warm-border shrink-0 rounded-b-2xl bg-cream">
+            <div className="px-6 py-4 border-t border-line shrink-0 rounded-b-2xl bg-cream">
               <Link
                 href={`/exhibitions?date=${selectedDay}`}
                 onClick={() => setSelectedDay(null)}
-                className="flex items-center justify-center gap-1 text-sm text-terracotta hover:text-terracotta-hover transition-colors font-medium"
+                className="flex items-center justify-center gap-1 text-sm text-navy hover:text-navy-hover transition-colors font-medium"
               >
                 この他に開催中の展覧会を探す
                 <span aria-hidden>→</span>

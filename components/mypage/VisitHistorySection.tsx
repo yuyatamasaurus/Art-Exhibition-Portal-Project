@@ -29,12 +29,17 @@ export interface VisitItem {
 interface Props {
   visits: VisitItem[]
   userId: string
+  initialLimit?: number
 }
 
-export default function VisitHistorySection({ visits, userId }: Props) {
+export default function VisitHistorySection({ visits, userId, initialLimit }: Props) {
   const router = useRouter()
   const [editingVisit, setEditingVisit] = useState<VisitItem | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+
+  const displayedVisits = initialLimit && !expanded ? visits.slice(0, initialLimit) : visits
+  const hasMore = !!initialLimit && !expanded && visits.length > initialLimit
 
   function handleRegister(_visit: Visit, _reviews: Review[]) {
     setEditingVisit(null)
@@ -66,14 +71,14 @@ export default function VisitHistorySection({ visits, userId }: Props) {
       {editingVisit && (
         <div className="fixed inset-0 bg-black/50 flex items-start justify-center z-50 px-4 py-8 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-lg shadow-xl my-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-line">
               <div className="flex-1 min-w-0 pr-3">
                 <p className="font-bold text-sm line-clamp-1">{editingVisit.exhibitionTitle}</p>
-                <p className="text-xs text-gray-500">{editingVisit.museum.prefecture} · {editingVisit.museum.name}</p>
+                <p className="text-xs text-muted">{editingVisit.museum.prefecture} · {editingVisit.museum.name}</p>
               </div>
               <button
                 onClick={() => setEditingVisit(null)}
-                className="shrink-0 text-gray-400 hover:text-gray-600 text-lg leading-none"
+                className="shrink-0 text-muted hover:text-ink text-lg leading-none"
                 aria-label="閉じる"
               >
                 ✕
@@ -95,7 +100,7 @@ export default function VisitHistorySection({ visits, userId }: Props) {
               />
 
               {editingVisit.reviewId && (
-                <div className="border-t border-gray-100 pt-4 -mt-2">
+                <div className="border-t border-line pt-4 -mt-2">
                   <button
                     onClick={handleDeleteReview}
                     disabled={deleting}
@@ -112,11 +117,11 @@ export default function VisitHistorySection({ visits, userId }: Props) {
 
       {/* 訪問記録リスト */}
       <div className="space-y-3">
-        {visits.map((item) => (
-          <div key={item.visitId} className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        {displayedVisits.map((item) => (
+          <div key={item.visitId} className="bg-white border border-line rounded-xl overflow-hidden">
             <div className="flex items-start gap-0">
               {/* サムネイル */}
-              <Link href={`/exhibitions/${item.exhibitionId}`} className="w-28 shrink-0 bg-gray-100 self-stretch hover:opacity-80 transition-opacity">
+              <Link href={`/exhibitions/${item.exhibitionId}`} className="w-28 shrink-0 bg-paper-dim self-stretch hover:opacity-80 transition-opacity">
                 {item.posterImageUrl ? (
                   <img
                     src={item.posterImageUrl}
@@ -124,7 +129,7 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-300 text-2xl min-h-[96px]">
+                  <div className="w-full h-full flex items-center justify-center text-2xl min-h-[96px]">
                     🖼️
                   </div>
                 )}
@@ -135,12 +140,12 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                   {item.visitedDate && (() => {
                     const [y, m, d] = item.visitedDate!.split("-")
                     return (
-                      <p className="text-sm font-medium text-blue-900">
+                      <p className="text-sm font-medium text-navy">
                         📍 {y}/{parseInt(m)}/{parseInt(d)} 訪問
                       </p>
                     )
                   })()}
-                  <p className="text-xs text-gray-400 shrink-0">
+                  <p className="text-xs text-muted shrink-0">
                     登録日：{new Date(item.createdAt).toLocaleDateString("ja-JP")}
                   </p>
                 </div>
@@ -150,7 +155,7 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                 >
                   {item.exhibitionTitle}
                 </Link>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {item.museum.prefecture} · {item.museum.name}
                 </p>
 
@@ -167,14 +172,14 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                 {(item.favorite || item.body) && (
                   <div className="border border-transparent rounded-lg mt-2 px-3 py-2 space-y-2">
                     {item.favorite && (
-                      <p className="text-sm text-gray-700 border-b-2 border-gold pb-1">
+                      <p className="text-sm text-ink border-b-2 border-gold pb-1">
                         <span className="mr-1">💎</span>
-                        <span className="text-xs text-gray-500 mr-1">私のお気に入り作品：</span>
+                        <span className="text-xs text-muted mr-1">私のお気に入り作品：</span>
                         {item.favorite}
                       </p>
                     )}
                     {item.body && (
-                      <p className="text-sm whitespace-pre-wrap text-gray-700 pl-3">
+                      <p className="text-sm whitespace-pre-wrap text-ink pl-3">
                         {item.body}
                       </p>
                     )}
@@ -182,12 +187,13 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                 )}
 
                 {item.likes_count > 0 && (
-                  <span className="flex items-center gap-1 text-xs text-gray-400 mt-1.5">
+                  <span className="flex items-center gap-1 text-xs text-muted mt-1.5">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 text-red-400">
                       <path fillRule="evenodd" d="M3.172 5.172a4 4 0 0 1 5.656 0L10 6.343l1.172-1.171a4 4 0 1 1 5.656 5.656L10 17.657l-6.828-6.829a4 4 0 0 1 0-5.656Z" clipRule="evenodd" />
                     </svg>
                     {item.likes_count}
                   </span>
+
                 )}
               </div>
 
@@ -199,7 +205,7 @@ export default function VisitHistorySection({ visits, userId }: Props) {
                 )}
                 <button
                   onClick={() => setEditingVisit(item)}
-                  className="text-xs text-warm-muted hover:text-terracotta border border-warm-border rounded-lg px-2.5 py-1.5 transition-colors"
+                  className="text-xs text-muted hover:text-navy border border-line rounded-lg px-2.5 py-1.5 transition-colors"
                 >
                   編集
                 </button>
@@ -208,6 +214,14 @@ export default function VisitHistorySection({ visits, userId }: Props) {
           </div>
         ))}
       </div>
+      {hasMore && (
+        <button
+          onClick={() => setExpanded(true)}
+          className="mt-3 w-full py-2.5 text-sm text-muted hover:text-navy border border-line rounded-xl transition-colors"
+        >
+          もっと見る（残り{visits.length - initialLimit!}件）
+        </button>
+      )}
     </>
   )
 }

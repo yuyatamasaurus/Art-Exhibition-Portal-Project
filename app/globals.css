@@ -1,46 +1,74 @@
 @import "tailwindcss";
 
 :root {
-  /* Monotone + Indigo accent */
-  --background:       #F8F8F8;
-  --foreground:       #0E0E0D;
-  --cream:            #F8F8F8;
-  --cream-dark:       #EFEFEF;
-  --canvas:           #E8E8E8;
-  --warm-gray:        #3C3C3C;
-  --warm-muted:       #888888;
-  --terracotta:       #3C4188;
-  --terracotta-hover: #2E3272;
-  --terracotta-light: #EBEBF7;
-  --warm-brown:       #3C4188;
-  --warm-border:      #D8D8D8;
+  /* ── Canonical design tokens ── */
+  --ink:          #0E0E0D;
+  --paper:        #F8F8F8;
+  --paper-dim:    #EFEFEF;
+  --line:         #D8D8D8;
+  --muted:        #888888;
+  --warm-gray:    #3C3C3C;
+
+  --navy:         #2A3466;
+  --navy-hover:   #1F2650;
+  --navy-tint:    #EAEBF3;
+
+  --gold:         #A6862F;
+  --gold-tint:    #F5F0E0;
+
+  /* ── Legacy aliases（既存コンポーネントとの後方互換） ── */
+  --background:       var(--paper);
+  --foreground:       var(--ink);
+  --cream:            var(--paper);
+  --cream-dark:       var(--paper-dim);
+  --canvas:           var(--line);
+  --warm-muted:       var(--muted);
+  --warm-border:      var(--line);
+  --terracotta:       var(--navy);
+  --terracotta-hover: var(--navy-hover);
+  --terracotta-light: var(--navy-tint);
+  --warm-brown:       var(--navy);
+  --gold-light:       var(--gold-tint);
+
+  /* forest / crimson は ExhibitionCard hover など方針3対象のため暫定残存 */
   --forest:           #3A6B52;
   --forest-light:     #E8F0EC;
-  --gold:             #C8960A;
-  --gold-light:       #F5F0E0;
   --crimson:          #9B1C2E;
   --crimson-light:    #F6EAED;
 }
 
 @theme inline {
-  --color-background:        var(--background);
-  --color-foreground:        var(--foreground);
-  --color-cream:             var(--cream);
-  --color-cream-dark:        var(--cream-dark);
-  --color-canvas:            var(--canvas);
-  --color-warm-gray:         var(--warm-gray);
-  --color-warm-muted:        var(--warm-muted);
-  --color-terracotta:        var(--terracotta);
-  --color-terracotta-hover:  var(--terracotta-hover);
-  --color-terracotta-light:  var(--terracotta-light);
-  --color-warm-brown:        var(--warm-brown);
-  --color-warm-border:       var(--warm-border);
-  --color-forest:            var(--forest);
-  --color-forest-light:      var(--forest-light);
-  --color-gold:              var(--gold);
-  --color-gold-light:        var(--gold-light);
-  --color-crimson:           var(--crimson);
-  --color-crimson-light:     var(--crimson-light);
+  /* 新トークン（直接値で定義 — var() 参照だと Tailwind v4 がユーティリティを生成しないため） */
+  --color-ink:         #0E0E0D;
+  --color-paper:       #F8F8F8;
+  --color-paper-dim:   #EFEFEF;
+  --color-line:        #D8D8D8;
+  --color-muted:       #888888;
+  --color-navy:        #2A3466;
+  --color-navy-hover:  #1F2650;
+  --color-navy-tint:   #EAEBF3;
+  --color-gold:        #A6862F;
+  --color-gold-tint:   #F5F0E0;
+
+  /* レガシー（既存クラス名が引き続き機能する） */
+  --color-background:        #F8F8F8;
+  --color-foreground:        #0E0E0D;
+  --color-cream:             #F8F8F8;
+  --color-cream-dark:        #EFEFEF;
+  --color-canvas:            #D8D8D8;
+  --color-warm-gray:         #3C3C3C;
+  --color-warm-muted:        #888888;
+  --color-terracotta:        #2A3466;
+  --color-terracotta-hover:  #1F2650;
+  --color-terracotta-light:  #EAEBF3;
+  --color-warm-brown:        #2A3466;
+  --color-warm-border:       #D8D8D8;
+  --color-forest:            #3A6B52;
+  --color-forest-light:      #E8F0EC;
+  --color-gold-light:        #F5F0E0;
+  --color-crimson:           #9B1C2E;
+  --color-crimson-light:     #F6EAED;
+
   --font-sans:     var(--font-noto), "Noto Sans JP", sans-serif;
   --font-serif:    var(--font-shippori), "Shippori Mincho", "ヒラギノ明朝 ProN", serif;
   --font-display:  var(--font-zen-kaku), "Zen Kaku Gothic New", sans-serif;
