@@ -16,7 +16,7 @@ export default function MuseumRegionNav({ regions }: { regions: Region[] }) {
         <button
           key={region.id}
           onClick={() => scrollTo(region.id)}
-          className="text-sm px-4 py-1.5 rounded-full border border-gray-300 text-gray-600 hover:bg-gray-900 hover:text-white hover:border-gray-900 transition-colors"
+          className="text-sm px-4 py-1.5 rounded border border-warm-border text-warm-gray hover:bg-terracotta hover:text-white hover:border-terracotta transition-colors"
         >
           {region.name}
         </button>

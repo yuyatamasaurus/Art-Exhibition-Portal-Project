@@ -136,13 +136,37 @@ export default function ReviewSection({
 
 // ── 口コミカード ────────────────────────────────────────────────────────────
 
+function CalendarIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+      <path fillRule="evenodd" d="M5.75 2a.75.75 0 0 1 .75.75V4h7V2.75a.75.75 0 0 1 1.5 0V4h.25A2.75 2.75 0 0 1 18 6.75v8.5A2.75 2.75 0 0 1 15.25 18H4.75A2.75 2.75 0 0 1 2 15.25v-8.5A2.75 2.75 0 0 1 4.75 4H5V2.75A.75.75 0 0 1 5.75 2Zm-1 5.5c-.69 0-1.25.56-1.25 1.25v6.5c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25v-6.5c0-.69-.56-1.25-1.25-1.25H4.75Z" clipRule="evenodd" />
+    </svg>
+  )
+}
+
+function UsersIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+      <path d="M7 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM14.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.615 16.428a1.224 1.224 0 0 1-.569-1.175 6.002 6.002 0 0 1 11.908 0c.058.467-.172.92-.57 1.174A9.953 9.953 0 0 1 7 18a9.953 9.953 0 0 1-5.385-1.572ZM14.5 16h-.106c.07-.297.088-.611.048-.933a7.47 7.47 0 0 0-1.588-3.755 4.502 4.502 0 0 1 5.874 2.636.818.818 0 0 1-.36.98A7.465 7.465 0 0 1 14.5 16Z" />
+    </svg>
+  )
+}
+
+function ClockIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+      <path fillRule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM10.75 6a.75.75 0 0 0-1.5 0v4c0 .414.336.75.75.75h3a.75.75 0 0 0 0-1.5h-2.25V6Z" clipRule="evenodd" />
+    </svg>
+  )
+}
+
 function ReviewCard({ review, userId }: { review: Review; userId: string | null }) {
   const profile = review.profile as { display_name: string | null; username: string } | null
   const displayName = profile?.display_name ?? profile?.username ?? "名無しユーザー"
 
   const radioFields = [
-    { label: "👥 混雑感", value: review.entry_wait },
-    { label: "⏱ 滞在時間", value: review.visit_time },
+    { label: "混雑感", icon: <UsersIcon />, value: review.entry_wait },
+    { label: "滞在時間", icon: <ClockIcon />, value: review.visit_time },
   ].filter((f) => f.value != null)
 
   const hasMetadata = review.is_holiday != null || radioFields.length > 0
@@ -170,7 +194,7 @@ function ReviewCard({ review, userId }: { review: Review; userId: string | null 
         <div className="flex flex-wrap gap-2 mb-3">
           {review.is_holiday != null && (
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1">
-              <span className="text-xs text-gray-400">📅 訪問日</span>
+              <span className="flex items-center gap-1 text-xs text-gray-400"><CalendarIcon />訪問日</span>
               <span className={`text-xs font-medium ${review.is_holiday ? "text-red-600" : "text-gray-700"}`}>
                 {review.is_holiday ? "土日・祝" : "平日"}
               </span>
@@ -178,19 +202,9 @@ function ReviewCard({ review, userId }: { review: Review; userId: string | null 
           )}
           {radioFields.map((f) => (
             <div key={f.label} className="flex items-center gap-1.5 bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1">
-              <span className="text-xs text-gray-400">{f.label}</span>
+              <span className="flex items-center gap-1 text-xs text-gray-400">{f.icon}{f.label}</span>
               <span className="text-xs font-medium text-gray-700">{f.value}</span>
             </div>
-          ))}
-        </div>
-      )}
-
-      {review.tags && review.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {review.tags.map((tag) => (
-            <span key={tag} className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">
-              {tag}
-            </span>
           ))}
         </div>
       )}

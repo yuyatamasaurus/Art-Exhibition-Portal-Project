@@ -7,6 +7,7 @@ const navLinks = [
   { href: "/about", label: "アートめぐりとは？" },
   { href: "/exhibitions", label: "展覧会を探す" },
   { href: "/museums", label: "美術館一覧" },
+  { href: "/museums/map", label: "マップ" },
 ]
 
 export default async function Header() {
@@ -35,20 +36,12 @@ export default async function Header() {
               マイページ
             </Link>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="text-sm text-warm-gray hover:text-foreground transition-colors"
-              >
-                ログイン
-              </Link>
-              <Link
-                href="/register"
-                className="text-sm bg-terracotta text-white px-3 py-1.5 rounded-md hover:bg-terracotta-hover transition-colors"
-              >
-                新規登録
-              </Link>
-            </div>
+            <Link
+              href="/login"
+              className="text-sm bg-terracotta text-white px-3 py-1.5 rounded-md hover:bg-terracotta-hover transition-colors"
+            >
+              ログイン
+            </Link>
           )}
         </nav>
 

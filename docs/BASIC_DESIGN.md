@@ -190,10 +190,10 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 
 | テーブル | 読み取り | 書き込み |
 |---------|---------|---------|
-| exhibitions・museums・tags | 全員 | ログイン済みのみ |
-| profiles | 全員 | 自分のレコードのみ |
-| visits・wishlists | 自分のレコードのみ | 自分のレコードのみ |
-| reviews | 全員（他人の口コミも見える） | 自分のレコードのみ |
+| exhibitions・museums・tags・exhibition_tags | 全員 | 管理者（role=admin）のみ（`is_admin()` 関数で判定） |
+| profiles | 全員 | 自分のレコードのみ（INSERT/UPDATE。DELETE ポリシーなし） |
+| visits・wishlists・museum_follows | 自分のレコードのみ | 自分のレコードのみ |
+| reviews・review_likes | 全員（他人の口コミ・いいねも見える） | 自分のレコードのみ |
 
 ---
 
@@ -203,7 +203,7 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 
 | URL | 画面名 | 認証要否 | 主な機能 |
 |-----|--------|---------|---------|
-| `/` | トップ | 不要 | 検索バー・注目展示・新着口コミ |
+| `/` | トップ | 不要 | ヒーロー・エリアフィルター・注目展示カルーセル・新着口コミ |
 | `/about` | サイト紹介 | 不要 | アートめぐりの説明・立ち上げ経緯・今後の展望 |
 | `/exhibitions` | 展覧会一覧 | 不要 | 展覧会の検索・絞り込み（キーワード・日付・都道府県・ステータス・ソート） |
 | `/exhibitions/[id]` | 展覧会詳細 | 一部機能のみ | 詳細情報・AI編集部コメント・口コミ閲覧・いいね・行った/行きたい登録 |
@@ -263,9 +263,11 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 | 項目名（画面表示） | フィールド名 | 必須 | バリデーション |
 |-----------------|------------|------|-------------|
 | ユーザー名（表示名） | display_name | ○ | 1〜30文字 |
-| ユーザーID | username | ○ | 英数字・アンダースコアのみ、3〜30文字 |
+| お住まいの都道府県 | prefecture | 任意 | 都道府県セレクト |
 | メールアドレス | email | ○ | メール形式 |
-| パスワード | password | ○ | 8文字以上 |
+| パスワード | password | ○ | 8文字以上（`minLength=8`） |
+
+> **ユーザーID（username）は登録画面では入力させない。** 登録時に `user_${ランダム8文字}` を自動生成してメタデータに渡す。ユーザーが任意の ID に変更したい場合はマイページのプロフィール編集で後から変更する（§6.7 参照）。
 
 **処理フロー:**
 
@@ -273,24 +275,25 @@ Supabase では RLS（Row Level Security）によってDBレコードへのア�
 ① ユーザーが入力してボタンを押す
 ② supabase.auth.signUp() を呼び出す
     - email / password で Supabase Auth にユーザーを作成
-    - options.data = { username, display_name } で入力値をユーザーメタデータに保存
+    - options.data = { username(自動生成), display_name, prefecture } でメタデータに保存
+    - options.emailRedirectTo = `${origin}/auth/callback`
 ③ Supabase が確認メールを送信する
     - メール内のリンクは /auth/callback?code=xxx という URL
 ④ 「確認メールを送信しました」画面を表示する
 ⑤ ユーザーがメール内リンクをクリックする
 ⑥ /auth/callback が code パラメータを受け取る
 ⑦ supabase.auth.exchangeCodeForSession(code) でセッションを確立する
+    - 成功 → /mypage（または next パラメータ）へ、失敗 → /login?error=confirmation_failed
 ⑧ DB トリガー（on_auth_user_created）が自動で profiles を INSERT する
     ※ トリガーは手順②の auth.users INSERT 時点で発火している
-⑨ /mypage にリダイレクトする
 ```
 
 **エラーケース:**
-- ユーザーIDがすでに使われている → Supabase の UNIQUE 制約エラー → ブラウザにエラーメッセージを表示
 - パスワードが短すぎる → Supabase Auth がエラー返却 → ブラウザにエラーメッセージを表示
+- 確認リンクの検証失敗 → `/login?error=confirmation_failed` に遷移しエラー表示
 
 **profiles テーブルへの書き込みについて:**
-新規登録時に profiles レコードを作るのは、DB のトリガー（`handle_new_user` 関数）です。この関数は `SECURITY DEFINER` で動作するため RLS を通らずに profiles を INSERT できます。ユーザーメタデータ（`raw_user_meta_data`）から `username` と `display_name` を読み取って INSERT します。
+新規登録時に profiles レコードを作るのは、DB のトリガー（`handle_new_user` 関数）です。この関数は `SECURITY DEFINER` で動作するため RLS を通らずに profiles を INSERT できます。ユーザーメタデータ（`raw_user_meta_data`）から `username`・`display_name`・`prefecture` を読み取って INSERT します（`012_add_profile_prefecture.sql` で prefecture 対応済み）。
 
 ---
 
@@ -569,15 +572,17 @@ app/exhibitions/[id]/page.tsx（Server Component）
 - 地方別ナビ: `components/museums/MuseumRegionNav.tsx`
 
 **表示の仕組み:**
-`museums` テーブルから全館を取得し、`prefecture`（都道府県）でグルーピングします。地方は以下の6グループに分類します（コードに定義済み）：
+`museums` テーブルから全館を取得し、`prefecture`（都道府県）でグルーピングします。地方は以下の6グループに分類します（`app/museums/page.tsx` 内の `REGIONS` 定義）：
 - 北海道・東北（北海道、青森県、岩手県、宮城県、秋田県、山形県、福島県）
 - 関東（茨城県、栃木県、群馬県、埼玉県、千葉県、東京都、神奈川県）
-- 中部（新潟県、富山県、石川県、福井県、山梨県、長野県、岐阜県、静岡県、愛知県）
-- 近畿（三重県、滋賀県、京都府、大阪府、兵庫県、奈良県、和歌山県）
-- 中国・四国（鳥取県、島根県、岡山県、広島県、山口県、徳島県、香川県、愛媛県、高知県）
+- 北陸・中部（新潟県、富山県、石川県、福井県、山梨県、長野県、岐阜県、静岡県、愛知県、**三重県**）
+- 関西（滋賀県、京都府、大阪府、兵庫県、奈良県、和歌山県）
+- 中四国（鳥取県、島根県、岡山県、広島県、山口県、徳島県、香川県、愛媛県、高知県）
 - 九州・沖縄（福岡県、佐賀県、長崎県、熊本県、大分県、宮崎県、鹿児島県、沖縄県）
 
-美術館が1館も存在しない地方は表示されません。
+美術館が1館も存在しない地方・都道府県は表示されません。
+
+> **⚠️ エリア定義の二重管理（要注意）:** 美術館一覧（`app/museums/page.tsx`）は上記6区分を**ファイル内にインライン定義**しているのに対し、トップページのエリアフィルター（`AreaFilterBar`）は `lib/regions.ts` の**別定義**（7区分：北陸・甲信越／東海 に分割、三重県は「東海」）を使用している。両者は区分名・三重県の所属が一致しないため、将来的に `lib/regions.ts` へ一本化するのが望ましい。
 
 ---
 
@@ -632,28 +637,31 @@ app/exhibitions/[id]/page.tsx（Server Component）
 **認証:**
 未ログインの場合は `/login` にリダイレクトします（`middleware.ts` が処理）。
 
-**表示するデータ:**
+**表示するデータ（表示順）:**
 
-| セクション | 取得するテーブル | 内容 |
-|-----------|---------------|------|
-| プロフィール | profiles | ユーザー名（@xxx）・表示名・自己紹介 |
-| 訪問数サマリー | visits + museums | 累計訪問数 / 今年の訪問数 / 訪問美術館数（ユニーク） |
-| カレンダー | visits + wishlists + exhibitions | 訪問日・行きたいリストをカレンダー表示（`CalendarSection`） |
-| 行きたいリスト | wishlists + exhibitions + museums | ウィッシュリストの一覧（新しい順）（`WishlistSection`）。件数 0 の場合は非表示 |
-| フォロー中の美術館 | museum_follows + museums | フォロー中の美術館一覧。件数 0 の場合は非表示 |
-| 訪問記録 | visits + reviews + exhibitions + museums | 口コミ本文・タグ・いいね数付きの訪問一覧（`VisitHistorySection`） |
+| # | セクション | 取得するテーブル | 内容 |
+|---|-----------|---------------|------|
+| 1 | プロフィール（`ProfileSection`） | profiles | アバター・表示名・ユーザー名（@xxx）・自己紹介 |
+| 2 | マイカレンダー（`CalendarSection`） | visits + wishlists + exhibitions | 訪問日・行きたいリストをカレンダー表示 |
+| 3 | 行きたいリスト（`WishlistSection`） | wishlists + exhibitions + museums | ウィッシュリストの一覧（新しい順）。3件プレビュー＋展開 |
+| 4 | フォロー中の美術館（導線カード） | museum_follows | 「◯館をフォロー中」の1カード。押下で `/mypage/follows` へ遷移（一覧は展開しない） |
+| 5 | 訪問記録（`VisitHistorySection`） | visits + reviews + exhibitions + museums | 口コミ本文・タグ・いいね数付きの訪問一覧。5件プレビュー＋展開 |
+| 6 | 訪問サマリー | visits + museums | 「直近1年間の訪問 ◯回 · ◯館」を1行で表示 |
+
+> **セクション非表示ルール:** 行きたいリスト・訪問記録・フォロー導線はいずれも**0件でもセクション自体は表示**し、空メッセージまたは「0館をフォロー中」を出す（丸ごと非表示にする分岐はない）。訪問サマリーの「◯回」は直近1年の訪問件数、「◯館」は全期間の訪問美術館ユニーク数（両者で集計期間が揃っていない実装上の注意点あり）。
 
 **プロフィール編集パネル（ProfileSection）:**
-「プロフィールを編集」ボタンを押すと `divide-y` で区切られた3段構成のパネルが展開する。
+ヘッダー右の「プロフィール編集」ボタンでモーダルが開き、内部は縦2段のフォーム構成。ログアウトは別モーダル、アバター変更はヘッダーの画像から行う。
 
-| 段 | 内容 |
+| 要素 | 内容 |
 |---|------|
-| 1段目 | 表示名（display_name）・自己紹介（bio）の編集フォーム。保存後に `router.refresh()` で反映 |
-| 2段目 | メールアドレス変更。変更後は新アドレスに確認メール送信 |
-| 3段目 | ログアウトボタン。`supabase.auth.signOut()` 後にトップへ遷移 |
+| フォーム1段目「プロフィール」 | 表示名（display_name）／**ユーザーID（username）**／お住まいの都道府県（prefecture）／自己紹介（bio）を編集し「保存する」（`updateProfileAction`） |
+| フォーム2段目「メールアドレス変更」 | 現在のメール表示 → 新メール入力 → 「確認メールを送信」（`updateEmailAction`）。成功時に新アドレスへ確認メール |
+| アバター画像 | ヘッダーの画像をタップしてファイル選択。200×200px にセンタークロップ（品質0.85 JPEG）し `avatars` バケットへアップロード（`upsert`） |
+| ログアウト | ヘッダーの「ログアウト」ボタン → 確認モーダル → `supabase.auth.signOut()` 後 `window.location.href = "/"` |
 
 **仕様詳細:**
-- ユーザー名（`username`）は変更不可（登録時に固定）
+- **ユーザーID（`username`）は変更可能**（`updateProfileAction`）。バリデーション: 英数字・アンダースコアのみ・3〜30文字（`/^[a-zA-Z0-9_]{3,30}$/`）・重複不可（他ユーザーと同一なら拒否）。空欄のまま保存すると username は据え置き
 - 訪問記録セクションには「行った」に紐づく口コミのみ表示（口コミなし訪問も表示）
 - 自分の口コミのいいね数は表示するが、いいねボタンは非表示（自分の口コミにはいいね不可）
 
@@ -733,16 +741,22 @@ return { error: "エラーメッセージ" }
 
 ### 7.4 プロフィール取得（fetchReviews）
 
-`reviews` テーブルを取得する際、PostgREST JOIN を使って `profiles` のデータを1クエリで同時に取得します。
+`reviews` テーブルを取得する際、**PostgREST の埋め込み JOIN（`profile:profiles(...)`）はこのプロジェクトでは認識されない**ため、`fetchReviews`（`app/exhibitions/[id]/actions.ts`）は口コミ本体・プロフィール・自分のいいねを**3クエリに分けて手動マージ**しています（コード内コメントにも明記）。
 
 ```typescript
-supabase
-  .from("reviews")
-  .select("*, profile:profiles(id, username, display_name)")
-  .eq("exhibition_id", exhibitionId)
+// ① 口コミ本体
+const { data: rows } = await supabase.from("reviews").select("*")
+  .eq("exhibition_id", exhibitionId).order("created_at", { ascending: false })
+// ② 投稿者プロフィールを user_id でまとめて取得しマージ
+const userIds = [...new Set(rows.map(r => r.user_id))]
+const { data: profiles } = await supabase.from("profiles")
+  .select("id, username, display_name").in("id", userIds)
+// ③ ログイン中なら自分のいいねを取得し liked_by_me を付与
+const { data: likes } = await supabase.from("review_likes")
+  .select("review_id").eq("user_id", user.id).in("review_id", reviewIds)
 ```
 
-この `profile:profiles(...)` という書き方が PostgREST の JOIN 構文です。`reviews.user_id → profiles.id` の FK があるため使用できます。結果の各レコードに `profile` フィールドが追加されます。
+> **補足:** `010_fk_to_profiles.sql` で `reviews.user_id → profiles(id)` の FK 自体は設定済みだが、PostgREST のスキーマキャッシュ上でリレーションが解決されず埋め込み JOIN が使えないため、トップページ（`app/page.tsx`）・展覧会詳細ページ・`fetchReviews` のいずれも同じ手動マージ方式を採用している。
 
 ### 7.5 口コミへのいいね（ReviewLikeButton）
 
@@ -787,7 +801,7 @@ supabase
 
 **PC（md 以上）:** ナビリンク（アートめぐりとは？ / 展覧会を探す / 美術館一覧）をインラインで表示。ログイン状態に応じてマイページリンクまたはログイン・新規登録ボタンを表示。
 
-**スマートフォン（md 未満）:** ナビリンクを非表示にし、ハンバーガーアイコンを表示。タップすると左から幅72のドロワーがスライドイン。ドロワー内にナビリンクと認証ボタンを配置。pathname 変化時に自動クローズ、開放中は `document.body.style.overflow = "hidden"` でスクロールロック。
+**スマートフォン（md 未満）:** ナビリンクを非表示にし、ハンバーガーアイコンを表示。タップすると**画面右側から幅 `w-48`（12rem）のドロワー**がスライドイン（`flex-row-reverse` で配置し、左側は半透明オーバーレイ）。ドロワー内にナビリンクと認証ボタンを配置。pathname 変化時に自動クローズ、開放中は `document.body.style.overflow = "hidden"` でスクロールロック。
 
 ---
 

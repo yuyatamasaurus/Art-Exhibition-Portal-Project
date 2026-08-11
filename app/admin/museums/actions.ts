@@ -55,5 +55,55 @@ export async function createMuseumAction(
     return { success: false, error: insertError?.message ?? "美術館の登録に失敗しました" }
   }
 
+  // Google Places の写真URL（lh3.googleusercontent.com）は有効期限があるため
+  // Supabase ストレージに転送保存して永続URLに差し替える
+  if (params.image_url?.startsWith("https://lh3.googleusercontent.com/")) {
+    const permanentUrl = await uploadGooglePhotoToStorage(supabase, params.image_url, museum.id)
+    if (permanentUrl) {
+      await supabase.from("museums").update({ image_url: permanentUrl }).eq("id", museum.id)
+    }
+  }
+
   return { success: true, data: { museumId: museum.id } }
+}
+
+/**
+ * Google Places の写真URLをダウンロードし、Supabase ストレージに保存して永続URLを返す。
+ * 失敗した場合は null を返す（元のURLをそのまま使う）。
+ */
+async function uploadGooglePhotoToStorage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  googleUrl: string,
+  museumId: string
+): Promise<string | null> {
+  try {
+    const res = await fetch(googleUrl)
+    if (!res.ok) {
+      console.error(`[uploadGooglePhotoToStorage] fetch failed: ${res.status}`)
+      return null
+    }
+
+    const arrayBuffer = await res.arrayBuffer()
+    const contentType = res.headers.get("Content-Type") ?? "image/jpeg"
+    const ext = contentType.includes("png") ? "png" : "jpg"
+    const storagePath = `museums/${museumId}.${ext}`
+
+    const { error: uploadError } = await supabase.storage
+      .from("exhibition-images")
+      .upload(storagePath, arrayBuffer, { contentType, upsert: true })
+
+    if (uploadError) {
+      console.error("[uploadGooglePhotoToStorage] upload error:", uploadError)
+      return null
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from("exhibition-images")
+      .getPublicUrl(storagePath)
+
+    return publicUrl
+  } catch (err) {
+    console.error("[uploadGooglePhotoToStorage] unexpected error:", err)
+    return null
+  }
 }

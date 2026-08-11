@@ -32,7 +32,7 @@ export default function ExhibitionGrid({ exhibitions }: { exhibitions: Exhibitio
         <div className="mt-8 text-center">
           <button
             onClick={() => setDisplayCount((c) => c + PAGE_SIZE)}
-            className="px-6 py-2.5 rounded-full border border-warm-border text-warm-gray hover:border-terracotta hover:text-terracotta text-sm font-medium transition-colors"
+            className="px-6 py-2.5 rounded border border-warm-border text-warm-gray hover:border-terracotta hover:text-terracotta text-sm font-medium transition-colors"
           >
             さらに表示する（残り {remaining} 件）
           </button>

@@ -7,7 +7,7 @@ export default function AreaFilterBar({ activeArea }: { activeArea: string | nul
   const router = useRouter()
 
   const btnClass = (active: boolean) =>
-    `shrink-0 px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+    `shrink-0 px-4 py-1.5 rounded text-sm font-medium transition-colors whitespace-nowrap ${
       active
         ? "bg-terracotta text-white"
         : "bg-white border border-warm-border text-warm-gray hover:border-terracotta hover:text-terracotta"

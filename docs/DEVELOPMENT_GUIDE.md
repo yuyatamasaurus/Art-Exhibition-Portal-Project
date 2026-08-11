@@ -57,7 +57,7 @@ TAVILY_API_KEY=tvly-...
 | `ANTHROPIC_API_KEY` | サーバー限定 | AI編集部コメント生成（Claude API） |
 | `TAVILY_API_KEY` | サーバー限定 | AI生成用 Web 検索 |
 
-> `GOOGLE_MAPS_API_KEY` は `app/api/places/route.ts` と `components/museums/MuseumMapView.tsx` で使用。MapView はクライアント側で読み込むため、実質クライアントに送信されることになる。本番環境では HTTP リファラー制限を設定すること。
+> `GOOGLE_MAPS_API_KEY` は `app/api/places/route.ts`（サーバー側プロキシ）と、`app/museums/[id]/page.tsx`・`app/museums/map/page.tsx`（サーバーコンポーネントで読み取り、`MuseumMapView` に props として渡す）で使用。地図描画はクライアント側で行われるため、キーは実質クライアントに送信される。本番環境では必ず HTTP リファラー制限を設定すること。
 
 ---
 
@@ -161,13 +161,13 @@ export async function myAction(arg: string): Promise<{ data?: ...; error?: strin
 
 ### ステータスの計算
 
-`exhibitions.status` カラムは参照しない。常に日付から計算する。
+`exhibitions.status` カラムは DB から削除済みで参照しない。常に日付から計算する。計算ロジックは `lib/exhibitions.ts` の `computeStatus()` に集約されているので、各ページ・コンポーネントはこれを使う（ロジックを再実装しない）。
 
 ```typescript
+import { computeStatus } from "@/lib/exhibitions"
+
 const today = new Date().toISOString().split("T")[0]
-const status: ExhibitionStatus =
-  exhibition.end_date < today ? "ended" :
-  exhibition.start_date > today ? "upcoming" : "ongoing"
+const status: ExhibitionStatus = computeStatus(exhibition.start_date, exhibition.end_date, today)
 ```
 
 ### 型の使い分け
@@ -194,39 +194,46 @@ import type { Exhibition, Review, Visit } from "@/types/database"
 
 ### プロフィールの取得方法
 
-`010_fk_to_profiles.sql` で `reviews.user_id → profiles(id)` FK が設定されたため、PostgREST JOIN が使える。`fetchReviews()` では1クエリでプロフィールを同時取得し、その後 `liked_by_me` をマージする。
+`010_fk_to_profiles.sql` で `reviews.user_id → profiles(id)` FK は設定済みだが、**PostgREST の埋め込み JOIN（`profile:profiles(...)`）はこのプロジェクトでは解決されない**（`fetchReviews` のコメント参照）。そのため口コミ・プロフィール・自分のいいねを **3クエリに分けて手動マージ**する。トップページ（`app/page.tsx`）・展覧会詳細ページ・`fetchReviews()` のいずれも同方式。
 
 ```typescript
-// app/exhibitions/[id]/actions.ts — fetchReviews()
-const { data } = await supabase
-  .from("reviews")
-  .select("*, profile:profiles(id, username, display_name)")
+// app/exhibitions/[id]/actions.ts — fetchReviews()（JOIN は使わない）
+const { data: rows } = await supabase
+  .from("reviews").select("*")
   .eq("exhibition_id", exhibitionId)
   .order("created_at", { ascending: false })
+
+const userIds = [...new Set(rows.map(r => r.user_id))]
+const { data: profiles } = await supabase
+  .from("profiles").select("id, username, display_name").in("id", userIds)
+// profileMap でマージ → ログイン時は review_likes を引いて liked_by_me を付与
 ```
 
-**ただし**、`app/page.tsx`（トップページ）では上記 JOIN が失敗した際のサイレントエラー（`data: null`）を防ぐため、exhibitions JOIN のみにして profile を別クエリで取得・マージするパターンを採用している。こちらは安全性優先の設計。
+> 新たに reviews とプロフィールを結合する画面を作る場合も、埋め込み JOIN に頼らず上記の手動マージ方式に合わせること。
 
 ---
 
 ## 管理スクリプト (`scripts/`)
 
-スクリプトは `ts-node` で実行する。`SUPABASE_SERVICE_ROLE_KEY` が必要（RLS をバイパスするため）。
+スクリプトは `tsx` で実行する（各スクリプト先頭のコメントにも `npx tsx ...` と記載）。`tsx` / `ts-node` は `package.json` に依存として宣言されていないため、`npx tsx` はオンデマンド取得で実行される。各スクリプトは `process.env` ではなく自前の `loadEnv()` で `.env.local` を直接読み込み、`SUPABASE_SERVICE_ROLE_KEY` が必要（RLS をバイパスするため）。
 
 ```bash
 # 実行例
-npx ts-node --project tsconfig.json scripts/seed-museums.ts
+npx tsx scripts/seed-museums.ts
 ```
 
 | ファイル | 用途 | 必要 API |
 |---------|------|---------|
 | `seed-museums.ts` | Google Places API で美術館を検索し、Supabase に一括インポート | Google Places API |
 | `enrich-museum-details.ts` | 座標・電話番号・営業時間・外観写真が未取得の美術館データを補完 | Google Places API |
+| `migrate-museum-images.ts` | 期限切れの Google Places 写真URL（`lh3.googleusercontent.com`）を Supabase Storage に転送保存し永続URLに差し替え | Google Places API |
 | `fix-missing-coordinates.ts` | 座標（緯度・経度）が NULL の美術館の座標を Geocoding API で補完 | Google Geocoding API |
 | `fix-museum-address.ts` | 住所のパース・正規化（都道府県と番地の分離等） | — |
 | `fix-museum-prefecture.ts` | `prefecture` カラムの表記を統一（「東京都」→「東京都」など正規化） | — |
 | `export-museum-descriptions.ts` | 美術館の説明文を CSV にエクスポート | — |
 | `import-museum-descriptions.ts` | CSV から美術館の説明文を一括インポート | — |
+
+> `scripts/sync-counts.sql` は `wishlist_count` / `likes_count` を実データから再集計する補正用 SQL（SQL Editor で実行）。
 
 ---
 
@@ -242,15 +249,17 @@ npx ts-node --project tsconfig.json scripts/seed-museums.ts
 - 登録済みユーザー一覧
 - `profiles` テーブルにレコードが存在するか確認（登録フローで自動作成）
 
-### Storage > exhibition-images
+### Storage > exhibition-images / avatars
 
-- ポスター画像のアップロード状況
-- バケットのポリシーが正しく設定されているか確認
+- `exhibition-images`: 展覧会ポスター・美術館外観画像のアップロード状況とバケットポリシー（`004_storage_setup.sql` で作成）
+- `avatars`: プロフィールのアバター画像（`ProfileSection` からアップロード）。マイグレーション外で作成されているため、新規プロジェクトでは手動作成が必要
 
 ### SQL Editor
 
 - マイグレーションの手動実行
-- `refresh_exhibition_status()` の定期実行（`CALL refresh_exhibition_status()` 等）
+- カウントずれの補正（`scripts/sync-counts.sql`）
+
+> **補足:** かつて存在した `refresh_exhibition_status()` 関数は `008_cleanup.sql` で `status` カラムごと削除済み。ステータスはアプリ側の日付計算で扱うため、この関数の実行は不要（存在しない）。
 
 ### Settings > API
 
@@ -285,7 +294,7 @@ Supabase ダッシュボードの **Table Editor > profiles** で対象ユーザ
 
 ### 展覧会・美術館の登録で「RLS エラー」が出る
 
-`011_admin_role.sql` で写き込みポリシーが admin 専用に変更された。`profiles.role = 'admin'` でないユーザーからの INSERT/UPDATE は拒否される。
+`011_admin_role.sql` で書き込みポリシーが admin 専用に変更された。`profiles.role = 'admin'` でないユーザーからの INSERT/UPDATE は拒否される。
 
 ### プロフィールが取得できない（「名無しユーザー」になる）
 

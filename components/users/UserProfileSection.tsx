@@ -2,9 +2,10 @@ import type { Profile } from "@/types/database"
 
 interface Props {
   profile: Profile
+  lastYearVisits: number
 }
 
-export default function UserProfileSection({ profile }: Props) {
+export default function UserProfileSection({ profile, lastYearVisits }: Props) {
   const displayName = profile.display_name ?? profile.username
   const initials = displayName[0]!.toUpperCase()
 
@@ -30,6 +31,9 @@ export default function UserProfileSection({ profile }: Props) {
           {profile.bio && (
             <p className="text-sm text-warm-gray mt-1 whitespace-pre-wrap">{profile.bio}</p>
           )}
+          <p className="text-xs text-muted mt-1.5">
+            直近1年間の訪問 {lastYearVisits}回
+          </p>
         </div>
       </div>
     </div>

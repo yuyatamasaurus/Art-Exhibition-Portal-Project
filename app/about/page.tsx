@@ -6,17 +6,17 @@ export const metadata: Metadata = { title: "アートめぐりとは？" }
 export default function AboutPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-12">
-      <p className="text-sm text-gray-400 mb-2">
-        <Link href="/" className="hover:text-gray-600 transition-colors">トップ</Link>
+      <p className="text-sm text-warm-muted mb-2">
+        <Link href="/" className="hover:text-terracotta transition-colors">トップ</Link>
         {" "}／ アートめぐりとは？
       </p>
-      <h1 className="text-3xl font-bold text-gray-900 mb-12">アートめぐりとは？</h1>
+      <h1 className="text-3xl font-bold text-foreground mb-12">アートめぐりとは？</h1>
 
-      <div className="space-y-14 text-gray-700 leading-relaxed">
+      <div className="space-y-14 text-foreground leading-relaxed">
 
         {/* ── サイトの説明 ── */}
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
+          <h2 className="text-xl font-bold text-foreground mb-4 pb-2 border-b border-warm-border">
             サイトの説明
           </h2>
           <div className="space-y-4 text-sm">
@@ -41,7 +41,7 @@ export default function AboutPage() {
                 "マイページで、自分のアート鑑賞履歴を振り返る",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span className="mt-0.5 text-gray-400 shrink-0">•</span>
+                  <span className="mt-0.5 text-warm-muted shrink-0">•</span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -55,7 +55,7 @@ export default function AboutPage() {
 
         {/* ── 立ち上げのきっかけ ── */}
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
+          <h2 className="text-xl font-bold text-foreground mb-4 pb-2 border-b border-warm-border">
             立ち上げのきっかけ
           </h2>
           <div className="space-y-4 text-sm">
@@ -80,7 +80,7 @@ export default function AboutPage() {
 
         {/* ── このサイトでやりたいこと ── */}
         <section>
-          <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b border-gray-200">
+          <h2 className="text-xl font-bold text-foreground mb-4 pb-2 border-b border-warm-border">
             このサイトでやりたいこと
           </h2>
           <div className="space-y-4 text-sm">
@@ -108,21 +108,21 @@ export default function AboutPage() {
                 },
               ].map(({ title, body }) => (
                 <div key={title}>
-                  <p className="font-semibold text-gray-800 mb-1">{title}</p>
+                  <p className="font-semibold text-foreground mb-1">{title}</p>
                   <p>{body}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-gray-500">
+            <p className="mt-4 text-warm-muted">
               ご意見・ご要望があればぜひお聞かせください。みなさんの声をもとに、より良いサービスにしていきます。
             </p>
           </div>
         </section>
 
-        <div className="pt-4 border-t border-gray-200">
+        <div className="pt-4 border-t border-warm-border">
           <Link
             href="/exhibitions"
-            className="inline-block bg-gray-900 text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-gray-700 transition-colors"
+            className="inline-block bg-terracotta text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-terracotta-hover transition-colors"
           >
             展覧会を探してみる
           </Link>

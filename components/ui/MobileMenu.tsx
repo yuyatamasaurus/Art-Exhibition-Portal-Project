@@ -8,6 +8,7 @@ const navLinks = [
   { href: "/about", label: "アートめぐりとは？" },
   { href: "/exhibitions", label: "展覧会を探す" },
   { href: "/museums", label: "美術館一覧" },
+  { href: "/museums/map", label: "マップ" },
 ]
 
 interface Props {
@@ -44,9 +45,9 @@ export default function MobileMenu({ isLoggedIn }: Props) {
 
       {/* オーバーレイ + ドロワー */}
       {open && (
-        <div className="fixed inset-0 z-50 flex md:hidden">
-          {/* スライドインドロワー（左から） */}
-          <div className="w-72 bg-cream h-full shadow-2xl flex flex-col">
+        <div className="fixed inset-0 z-50 flex flex-row-reverse md:hidden">
+          {/* スライドインドロワー（右から） */}
+          <div className="w-48 bg-cream h-full shadow-2xl flex flex-col">
             {/* ドロワーヘッダー */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-warm-border">
               <span className="font-serif text-base font-bold tracking-tight text-foreground">
@@ -93,20 +94,12 @@ export default function MobileMenu({ isLoggedIn }: Props) {
                   マイページ
                 </Link>
               ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="block w-full text-center border border-warm-border text-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-cream-dark transition-colors"
-                  >
-                    ログイン
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="block w-full text-center bg-terracotta text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-terracotta-hover transition-colors"
-                  >
-                    新規登録
-                  </Link>
-                </>
+                <Link
+                  href="/login"
+                  className="block w-full text-center bg-terracotta text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-terracotta-hover transition-colors"
+                >
+                  ログイン
+                </Link>
               )}
             </div>
           </div>

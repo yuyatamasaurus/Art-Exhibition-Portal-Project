@@ -23,8 +23,8 @@ export default function ExhibitionCard({ exhibition }: Props) {
   return (
     <Link
       href={`/exhibitions/${exhibition.id}`}
-      className="group bg-white rounded-2xl overflow-hidden shadow-md hover:shadow-xl
-                 transition-all duration-300 hover:-translate-y-1 border border-warm-border/60
+      className="group bg-white rounded-none overflow-hidden shadow-sm hover:shadow-md
+                 transition-shadow duration-200 border border-warm-border/60
                  h-full flex flex-col"
     >
       {/* 画像エリア */}
@@ -33,7 +33,7 @@ export default function ExhibitionCard({ exhibition }: Props) {
           <img
             src={exhibition.poster_image_url}
             alt={exhibition.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
@@ -70,7 +70,7 @@ export default function ExhibitionCard({ exhibition }: Props) {
           </p>
         )}
         <h3 className="font-serif font-bold text-foreground line-clamp-2 mb-2 text-sm leading-snug
-                       group-hover:text-crimson transition-colors">
+                       group-hover:text-navy transition-colors">
           {exhibition.title}
         </h3>
         <p className="text-xs text-warm-muted">

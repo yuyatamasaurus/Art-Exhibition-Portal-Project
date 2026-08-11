@@ -142,7 +142,7 @@ export default function ExhibitionFilters({
             <button
               key={value}
               onClick={() => toggleStatus(value)}
-              className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+              className={`px-3 py-1.5 rounded text-sm border transition-colors ${
                 active
                   ? "bg-terracotta text-white border-terracotta"
                   : "border-warm-border text-warm-muted hover:border-terracotta hover:text-terracotta"
@@ -157,7 +157,7 @@ export default function ExhibitionFilters({
         {isLoggedIn && (
           <button
             onClick={() => updateParam("followed", currentFollowed ? "" : "1")}
-            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+            className={`px-3 py-1.5 rounded text-sm border transition-colors ${
               currentFollowed
                 ? "bg-terracotta text-white border-terracotta"
                 : "border-warm-border text-warm-muted hover:border-terracotta hover:text-terracotta"
@@ -170,7 +170,7 @@ export default function ExhibitionFilters({
         {/* もうすぐ終了フィルター */}
         <button
           onClick={() => updateParam("ending_soon", currentEndingSoon ? "" : "1")}
-          className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${
+          className={`px-3 py-1.5 rounded text-sm border transition-colors ${
             currentEndingSoon
               ? "bg-terracotta text-white border-terracotta"
               : "border-warm-border text-warm-muted hover:border-terracotta hover:text-terracotta"
@@ -188,8 +188,8 @@ export default function ExhibitionFilters({
             onClick={() => setModal("date")}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border transition-colors ${
               currentDate
-                ? "bg-terracotta-light text-terracotta border-terracotta rounded-l-full"
-                : "border-warm-border text-warm-gray hover:bg-cream-dark rounded-full"
+                ? "bg-terracotta-light text-terracotta border-terracotta rounded-l"
+                : "border-warm-border text-warm-gray hover:bg-cream-dark rounded"
             }`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 shrink-0">
@@ -200,7 +200,7 @@ export default function ExhibitionFilters({
           {currentDate && (
             <button
               onClick={() => updateParam("date", "")}
-              className="flex items-center justify-center w-6 h-[34px] rounded-r-full border border-l-0 border-terracotta bg-terracotta-light text-terracotta hover:bg-terracotta hover:text-white transition-colors text-xs leading-none"
+              className="flex items-center justify-center w-6 h-[34px] rounded-r border border-l-0 border-terracotta bg-terracotta-light text-terracotta hover:bg-terracotta hover:text-white transition-colors text-xs leading-none"
               aria-label="日付フィルターをクリア"
             >
               ×
@@ -214,8 +214,8 @@ export default function ExhibitionFilters({
             onClick={() => setModal("prefecture")}
             className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border transition-colors ${
               prefList.length > 0
-                ? "bg-terracotta-light text-terracotta border-terracotta rounded-l-full"
-                : "border-warm-border text-warm-gray hover:bg-cream-dark rounded-full"
+                ? "bg-terracotta-light text-terracotta border-terracotta rounded-l"
+                : "border-warm-border text-warm-gray hover:bg-cream-dark rounded"
             }`}
           >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 shrink-0">
@@ -226,7 +226,7 @@ export default function ExhibitionFilters({
           {prefList.length > 0 && (
             <button
               onClick={() => updateParam("prefecture", "")}
-              className="flex items-center justify-center w-6 h-[34px] rounded-r-full border border-l-0 border-terracotta bg-terracotta-light text-terracotta hover:bg-terracotta hover:text-white transition-colors text-xs leading-none"
+              className="flex items-center justify-center w-6 h-[34px] rounded-r border border-l-0 border-terracotta bg-terracotta-light text-terracotta hover:bg-terracotta hover:text-white transition-colors text-xs leading-none"
               aria-label="都道府県フィルターをクリア"
             >
               ×
@@ -239,7 +239,7 @@ export default function ExhibitionFilters({
           <select
             value={currentSort}
             onChange={(e) => updateParam("sort", e.target.value)}
-            className="text-sm border border-warm-border rounded-full pl-3 pr-7 py-1.5 bg-white text-warm-gray
+            className="text-sm border border-warm-border rounded pl-3 pr-7 py-1.5 bg-white text-warm-gray
                        focus:outline-none focus:ring-2 focus:ring-terracotta cursor-pointer appearance-none
                        bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%238A8880%22%20d%3D%22M4.22%206.22a.75.75%200%200%201%201.06%200L8%208.94l2.72-2.72a.75.75%200%201%201%201.06%201.06l-3.25%203.25a.75.75%200%200%201-1.06%200L4.22%207.28a.75.75%200%200%201%200-1.06Z%22%2F%3E%3C%2Fsvg%3E')]
                        bg-[position:right_0.5rem_center] bg-no-repeat"

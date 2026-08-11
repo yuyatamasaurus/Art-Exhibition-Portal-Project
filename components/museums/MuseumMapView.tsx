@@ -66,7 +66,7 @@ export default function MuseumMapView({ museums, apiKey }: Props) {
     const rows = [
       ...ongoing.slice(0, 4).map(
         (e) =>
-          `<a href="/exhibitions/${e.id}" style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:500;color:#ea580c;text-decoration:none;line-height:1.7;margin-bottom:3px">● ${escapeHtml(e.title)}<span style="font-size:11px;font-weight:400;color:#f97316;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
+          `<a href="/exhibitions/${e.id}" style="display:block;font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:500;color:#2A6645;text-decoration:none;line-height:1.7;margin-bottom:3px">● ${escapeHtml(e.title)}<span style="font-size:11px;font-weight:400;color:#2A6645;margin-left:4px">${fmtDate(e.start_date)}~${fmtDate(e.end_date)}</span></a>`
       ),
       ...upcoming.slice(0, 2).map(
         (e) =>
@@ -172,8 +172,11 @@ export default function MuseumMapView({ museums, apiKey }: Props) {
         >
           一覧
         </Link>
-        <span className="text-xs px-3 py-1 rounded-full bg-gray-900 text-white font-medium">
-          🗺 地図
+        <span className="flex items-center gap-1 text-xs px-3 py-1 rounded-full bg-gray-900 text-white font-medium">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+            <path fillRule="evenodd" d="m9.69 18.933.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 0 0 .281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 15.57 17 13.162 17 10a7 7 0 1 0-14 0c0 3.162 1.698 5.57 3.354 7.185a13.46 13.46 0 0 0 2.274 1.765 11.369 11.369 0 0 0 1.02.56l.018.008.006.003ZM10 11.25a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" clipRule="evenodd" />
+          </svg>
+          地図
         </span>
         <span className="ml-3 text-xs text-gray-400 hidden sm:block">
           表示中 {visibleIds.size}件
@@ -224,7 +227,7 @@ export default function MuseumMapView({ museums, apiKey }: Props) {
                     onClick={() => openInfoWindow(museum)}
                     className={[
                       "px-4 py-3 cursor-pointer border-b border-gray-100 hover:bg-gray-50 transition-colors",
-                      isSelected ? "bg-orange-50 border-l-2 border-l-orange-400" : "",
+                      isSelected ? "bg-[#E6F2EC] border-l-2 border-l-[#2A6645]" : "",
                     ].join(" ")}
                   >
                     <p className="text-sm font-medium text-gray-900 leading-tight">
@@ -233,12 +236,12 @@ export default function MuseumMapView({ museums, apiKey }: Props) {
                     <p className="text-xs text-gray-400 mt-0.5">{museum.prefecture}</p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {ongoingCount > 0 && (
-                        <span className="text-xs bg-orange-50 text-orange-600 border border-orange-200 rounded-full px-2 py-0.5">
+                        <span className="text-xs font-medium bg-[#E6F2EC] text-[#2A6645] rounded-full px-2 py-0.5">
                           開催中 {ongoingCount}件
                         </span>
                       )}
                       {upcomingCount > 0 && (
-                        <span className="text-xs rounded-full px-2 py-0.5" style={{ background: "#EEF1FE", color: "#5C76F6", border: "1px solid #C7D0FB" }}>
+                        <span className="text-xs font-medium bg-[#E8EEF8] text-[#2E4F78] rounded-full px-2 py-0.5">
                           開催予定 {upcomingCount}件
                         </span>
                       )}

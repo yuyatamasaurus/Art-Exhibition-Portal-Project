@@ -25,6 +25,7 @@ const zenKakuGothicNew = Zen_Kaku_Gothic_New({
   display: "swap",
 })
 
+
 export const metadata: Metadata = {
   title: {
     default: "アートめぐり | 美術展・特別展の記録と口コミ",

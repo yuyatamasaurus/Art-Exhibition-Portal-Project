@@ -102,7 +102,7 @@ auth.users (Supabase 管理)
 | `created_at` | TIMESTAMPTZ | | |
 | `updated_at` | TIMESTAMPTZ | | |
 
-> **編集:** `display_name` / `bio` はマイページの「プロフィールを編集」パネルから変更できる（`updateProfileAction` Server Action 経由）。`username` は変更不可。
+> **編集:** `display_name` / `username` / `prefecture` / `bio` はマイページの「プロフィールを編集」モーダルから変更できる（`updateProfileAction` Server Action 経由）。`username` は英数字・アンダースコアのみ 3〜30 文字・重複不可のバリデーションあり。`avatar_url` は画像アップロード（`avatars` バケット）で更新。
 > **role カラム:** デフォルトは `'user'`。管理機能を利用するには `'admin'` への手動変更が必要。DB の `is_admin()` 関数が RLS で参照する。
 
 ---
@@ -141,7 +141,9 @@ auth.users (Supabase 管理)
 | `updated_at` | TIMESTAMPTZ | | |
 | | | UNIQUE (user_id, exhibition_id) | 1ユーザー1展覧会1件 |
 
-> **FK について:** `reviews.user_id` は `profiles(id)` を参照している。PostgREST JOIN（`profile:profiles(*)`）が使えるため、`fetchReviews()` は1クエリでレビューとプロフィールを同時取得する（`app/exhibitions/[id]/actions.ts`）。
+> **FK について:** `reviews.user_id` は `profiles(id)` を参照している（`010_fk_to_profiles.sql`）。ただし PostgREST の埋め込み JOIN（`profile:profiles(*)`）はこのプロジェクトでは解決されないため、`fetchReviews()`（`app/exhibitions/[id]/actions.ts`）は口コミ・プロフィール・自分のいいねを **3クエリに分けて手動マージ**する（コード内コメントにも明記）。トップページ（`app/page.tsx`）も同方式。
+
+> **⚠️ マイグレーション未反映（スキーマドリフト）:** `body_public` と `favorite` はアプリコード（`submitReviewAction` など）が読み書きしておりライブ DB には存在するが、`supabase/migrations/` 内のどのファイルでも作成されていない。新規プロジェクトへマイグレーションを流し込むだけでは再現できないため、別途 `ALTER TABLE reviews ADD COLUMN body_public BOOLEAN NOT NULL DEFAULT false; ADD COLUMN favorite TEXT;` 相当を追加するマイグレーションの整備が必要。`types/supabase.ts` にも未反映。
 
 ---
 
@@ -237,7 +239,8 @@ auth.users (Supabase 管理)
 | `trg_visits_updated_at` | visits | BEFORE UPDATE | 同上 |
 | `trg_reviews_updated_at` | reviews | BEFORE UPDATE | 同上 |
 | `trg_sync_review_likes_count` | review_likes | AFTER INSERT/DELETE | `reviews.likes_count` を ±1 更新 |
-| `trg_sync_exhibition_wishlist_count` | wishlists | AFTER INSERT/DELETE | `exhibitions.wishlist_count` を ±1 更新 |
+| `trg_sync_exhibition_wishlist_count` | wishlists | AFTER INSERT/DELETE | `exhibitions.wishlist_count` を ±1 更新（DELETE 時は `GREATEST(count-1, 0)`） |
+| `on_auth_user_created` | auth.users | AFTER INSERT | `handle_new_user()`（SECURITY DEFINER）で `raw_user_meta_data` から `profiles`（id/username/display_name/prefecture）を自動作成 |
 
 ---
 
@@ -252,7 +255,7 @@ auth.users (Supabase 管理)
 | `005_admin_write_policies.sql` | museums/exhibitions/exhibition_tags/tags への書き込みポリシーを追加（後に 011 で admin 専用に変更） |
 | `006_add_museum_opening_hours.sql` | `museums.opening_hours` カラム追加 |
 | `007_wishlist_count.sql` | `exhibitions.wishlist_count` カラム追加・バックフィル・同期トリガー作成 |
-| `008_cleanup.sql` | 手動マイグレーションの正式化・不要カラム削除（has_spoiler / visits.rating / exhibitions.status） |
+| `008_cleanup.sql` | 手動マイグレーションの正式化・不要カラム削除（reviews.has_spoiler / visits.rating / exhibitions.status）・`refresh_exhibition_status()` 関数と `idx_exhibitions_status` の削除・reviews へ tags/visit_time/entry_wait/comfort/is_holiday を追加 |
 | `009_profile_trigger.sql` | `auth.users` INSERT 時に `profiles` を自動作成する DB トリガー（`on_auth_user_created`） |
 | `010_fk_to_profiles.sql` | reviews/visits/wishlists/review_likes の `user_id` FK を `auth.users(id)` → `profiles(id)` に変更 |
 | `011_admin_role.sql` | `profiles.role` カラム追加・`is_admin()` 関数作成・museums/exhibitions/tags 書き込みポリシーを admin 専用に変更 |
@@ -264,12 +267,19 @@ auth.users (Supabase 管理)
 
 ## Supabase Storage
 
-**バケット:** `exhibition-images`
+### `exhibition-images`（`004_storage_setup.sql` で作成）
 
 | 設定 | 値 |
 |------|-----|
 | 公開/非公開 | 公開 |
-| ファイルサイズ上限 | 5MB |
+| ファイルサイズ上限 | 5MB（5242880 バイト） |
 | 許可 MIME タイプ | image/jpeg, image/png, image/webp |
 | アップロード権限 | 認証済みユーザー |
+| 削除権限 | 認証済みユーザー |
 | 閲覧権限 | 全員 |
+
+用途: 展覧会ポスター（管理画面）と美術館外観画像（`museums/{id}.jpg`。`createMuseumAction` および `scripts/migrate-museum-images.ts` が Google Places 写真をここへ転送保存）。
+
+### `avatars`
+
+プロフィールのアバター画像用（`ProfileSection` からアップロード・200px にリサイズ）。**マイグレーションでは作成されていない**ため、新規プロジェクトでは Supabase ダッシュボードで手動作成が必要。

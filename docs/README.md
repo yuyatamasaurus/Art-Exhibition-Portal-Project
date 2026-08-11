@@ -38,7 +38,7 @@
 
 ### 前提
 
-- Node.js 18 以上
+- Node.js 20.9 以上（Next.js 16 の要件）
 - Supabase プロジェクト（無料プランで可）
 - Google Cloud プロジェクト（Maps JS API / Places API / Geocoding API を有効化）
 
@@ -91,7 +91,9 @@ Supabase ダッシュボードの **SQL Editor** で `supabase/migrations/` 内�
 20260715_add_ai_editorial.sql
 ```
 
-続いて `supabase/seed/seed_tags.sql` でタグのシードデータを投入。
+続いて `supabase/seed/seed_tags.sql` でタグのシードデータ（20件）を投入。
+
+> **注意:** `supabase/seed/seed_sample_data.sql`（サンプル美術館・展覧会）は削除済みの `exhibitions.status` カラムに INSERT するため、`008_cleanup.sql` 適用後のスキーマではそのまま実行するとエラーになる。使う場合は `status` を含む列指定・値を削除してから実行すること。
 
 ### 4. 開発サーバー起動
 

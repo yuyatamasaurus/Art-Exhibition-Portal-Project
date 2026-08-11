@@ -27,7 +27,7 @@ export default function ShareButtons({ title, url }: Props) {
         href={xUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center w-8 h-8 rounded-full bg-black text-white hover:bg-gray-800 transition-colors"
+        className="flex items-center justify-center w-7 h-7 rounded-full bg-black text-white hover:bg-gray-800 transition-colors"
         aria-label="Xでシェア"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -38,7 +38,7 @@ export default function ShareButtons({ title, url }: Props) {
         href={lineUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex items-center justify-center w-8 h-8 rounded-full bg-[#06C755] text-white hover:bg-[#05b34c] transition-colors"
+        className="flex items-center justify-center w-7 h-7 rounded-full bg-[#06C755] text-white hover:bg-[#05b34c] transition-colors"
         aria-label="LINEでシェア"
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -47,7 +47,7 @@ export default function ShareButtons({ title, url }: Props) {
       </a>
       <button
         onClick={handleCopy}
-        className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
+        className="flex items-center justify-center w-7 h-7 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors"
         aria-label="リンクをコピー"
       >
         {copied ? (
