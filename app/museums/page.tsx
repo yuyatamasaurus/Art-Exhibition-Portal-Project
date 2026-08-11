@@ -47,6 +47,7 @@ export default async function MuseumsPage() {
   const { data: museums } = await supabase
     .from("museums")
     .select("*")
+    .eq("is_published", true)
     .order("name")
 
   let followedSet = new Set<string>()
@@ -76,16 +77,19 @@ export default async function MuseumsPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       {/* ページヘッダー + ビュー切替タブ */}
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">美術館一覧</h1>
-        <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1">
-          <span className="text-xs px-3 py-1.5 rounded-md bg-white font-medium text-gray-900 shadow-sm">
+        <h1 className="text-2xl font-bold text-foreground">美術館一覧</h1>
+        <div className="flex items-center gap-1 bg-cream-dark rounded-lg p-1">
+          <span className="text-xs px-3 py-1.5 rounded-md bg-white font-medium text-foreground shadow-sm">
             一覧
           </span>
           <Link
             href="/museums/map"
-            className="text-xs px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-900 transition-colors"
+            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-md text-warm-muted hover:text-foreground transition-colors"
           >
-            🗺 地図
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+              <path fillRule="evenodd" d="m9.69 18.933.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 0 0 .281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 15.57 17 13.162 17 10a7 7 0 1 0-14 0c0 3.162 1.698 5.57 3.354 7.185a13.46 13.46 0 0 0 2.274 1.765 11.369 11.369 0 0 0 1.02.56l.018.008.006.003ZM10 11.25a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" clipRule="evenodd" />
+            </svg>
+            地図
           </Link>
         </div>
       </div>
@@ -100,22 +104,22 @@ export default async function MuseumsPage() {
         )
         return (
           <section key={region.id} id={region.id} className="mb-12 scroll-mt-24">
-            <h2 className="text-base font-bold text-gray-800 mb-5 pb-2 border-b-2 border-gray-800">
+            <h2 className="text-base font-bold text-foreground mb-5 pb-2 border-b-2 border-terracotta">
               {region.name}
             </h2>
             {activePrefectures.map((pref) => (
               <section key={pref} className="mb-6">
-                <h3 className="font-bold text-gray-500 text-sm mb-3">{pref}</h3>
+                <h3 className="font-bold text-warm-muted text-sm mb-3">{pref}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {grouped[pref]?.map((museum) => (
                     <div
                       key={museum.id}
-                      className="bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition-shadow flex items-center gap-2"
+                      className="bg-white border border-warm-border rounded-xl px-4 py-3 hover:shadow-sm transition-shadow flex items-center gap-2"
                     >
                       <Link href={`/museums/${museum.id}`} className="flex-1 min-w-0">
-                        <p className="font-medium text-sm">{museum.name}</p>
+                        <p className="font-medium text-sm text-foreground">{museum.name}</p>
                         {museum.address && (
-                          <p className="text-xs text-gray-400 mt-0.5">{museum.address}</p>
+                          <p className="text-xs text-warm-muted mt-0.5">{museum.address}</p>
                         )}
                       </Link>
                       <MuseumFollowButton
@@ -133,7 +137,7 @@ export default async function MuseumsPage() {
       })}
 
       {!museums?.length && (
-        <p className="text-gray-500 text-center py-16">美術館データがまだ登録されていません。</p>
+        <p className="text-warm-muted text-center py-16">美術館データがまだ登録されていません。</p>
       )}
     </div>
   )

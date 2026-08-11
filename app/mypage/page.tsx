@@ -20,26 +20,17 @@ interface WishlistWithExhibition {
     start_date: string
     end_date: string
     poster_image_url: string | null
+    is_published: boolean
     museum: { name: string; prefecture: string }
   } | null
 }
 
-type FollowedExhibitionItem = {
-  id: string
-  title: string
-  start_date: string
-  end_date: string
-  poster_image_url: string | null
-  museum: { id: string; name: string; prefecture: string } | null
-}
 
 export default async function MyPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   if (!user) redirect("/login")
-
-  const today = new Date().toISOString().split("T")[0]!
 
   const [
     { data: rawVisits },
@@ -50,12 +41,12 @@ export default async function MyPage() {
   ] = await Promise.all([
     supabase
       .from("visits")
-      .select("id, visited_date, created_at, exhibition:exhibitions(id, title, start_date, end_date, poster_image_url, museum:museums(id, name, prefecture))")
+      .select("id, visited_date, created_at, exhibition:exhibitions(id, title, start_date, end_date, poster_image_url, is_published, museum:museums(id, name, prefecture))")
       .eq("user_id", user.id)
       .order("visited_date", { ascending: false, nullsFirst: false }),
     supabase
       .from("wishlists")
-      .select("id, created_at, exhibition:exhibitions(id, title, start_date, end_date, poster_image_url, museum:museums(name, prefecture))")
+      .select("id, created_at, exhibition:exhibitions(id, title, start_date, end_date, poster_image_url, is_published, museum:museums(name, prefecture))")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     supabase.from("profiles").select("*").eq("id", user.id).single(),
@@ -72,21 +63,9 @@ export default async function MyPage() {
   const profile = rawProfile as Profile | null
   if (!profile) redirect("/login")
 
-  // フォロー中美術館の新着展覧会（2-stage query）
-  const followedMuseumIds = (rawFollows ?? []).map(f => f.museum_id)
-  let followedExhibitions: FollowedExhibitionItem[] = []
-  if (followedMuseumIds.length > 0) {
-    const { data } = await supabase
-      .from("exhibitions")
-      .select("id, title, start_date, end_date, poster_image_url, museum:museums(id, name, prefecture)")
-      .in("museum_id", followedMuseumIds)
-      .gte("end_date", today)
-      .order("start_date", { ascending: true })
-      .limit(6)
-    followedExhibitions = (data ?? []) as FollowedExhibitionItem[]
-  }
+  const followCount = (rawFollows ?? []).length
 
-  const visits = (rawVisits ?? []) as unknown as {
+  const visits = ((rawVisits ?? []) as unknown as {
     id: string
     visited_date: string | null
     created_at: string
@@ -96,11 +75,13 @@ export default async function MyPage() {
       start_date: string
       end_date: string
       poster_image_url: string | null
+      is_published: boolean
       museum: { id: string; name: string; prefecture: string }
     } | null
-  }[]
+  }[]).filter(v => !v.exhibition || v.exhibition.is_published !== false)
 
-  const wishlists = (rawWishlists ?? []) as unknown as WishlistWithExhibition[]
+  const wishlists = ((rawWishlists ?? []) as unknown as WishlistWithExhibition[])
+    .filter(w => !w.exhibition || w.exhibition.is_published !== false)
 
   type ReviewRow = {
     id: string
@@ -139,9 +120,10 @@ export default async function MyPage() {
     }
   })
 
-  const thisYear = new Date().getFullYear()
-  const thisYearVisits = visits.filter((v) =>
-    new Date(v.visited_date ?? v.created_at).getFullYear() === thisYear
+  const oneYearAgo = new Date()
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
+  const lastYearVisits = visits.filter((v) =>
+    new Date(v.visited_date ?? v.created_at) >= oneYearAgo
   )
   const uniqueMuseums = new Set(
     visits.flatMap((v) => (v.exhibition?.museum ? [v.exhibition.museum.id] : []))
@@ -160,34 +142,24 @@ export default async function MyPage() {
       {/* 3. 行きたいリスト（3件プレビュー、展開可能） */}
       <WishlistSection wishlists={wishlists} initialLimit={3} />
 
-      {/* 4. フォロー中美術館の新着展覧会 */}
-      {followedExhibitions.length > 0 && (
-        <section className="mb-10">
-          <h2 className="font-bold text-lg mb-4">フォロー中美術館の新着展覧会</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {followedExhibitions.map((ex) => (
-              <Link
-                key={ex.id}
-                href={`/exhibitions/${ex.id}`}
-                className="flex items-start border border-line rounded-xl overflow-hidden hover:shadow-sm transition-shadow bg-white"
-              >
-                <div className="w-24 shrink-0 bg-paper-dim overflow-hidden self-stretch">
-                  {ex.poster_image_url ? (
-                    <img src={ex.poster_image_url} alt={ex.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-2xl min-h-[80px]">🖼️</div>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0 px-3 py-3">
-                  <p className="text-xs text-muted">{ex.museum?.prefecture} · {ex.museum?.name}</p>
-                  <p className="font-medium text-sm text-ink line-clamp-2 mt-0.5">{ex.title}</p>
-                  <p className="text-xs text-muted mt-1">{ex.start_date} ～ {ex.end_date}</p>
-                </div>
-              </Link>
-            ))}
+      {/* 4. フォロー中の美術館（サブページへの遷移） */}
+      <section className="mb-10">
+        <Link
+          href="/mypage/follows"
+          className="flex items-center justify-between px-4 py-3.5 bg-white border border-line rounded-xl hover:shadow-sm transition-shadow"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-lg">♥</span>
+            <div>
+              <p className="font-medium text-sm text-foreground">フォロー中の美術館</p>
+              <p className="text-xs text-muted mt-0.5">{followCount}館をフォロー中</p>
+            </div>
           </div>
-        </section>
-      )}
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-muted shrink-0">
+            <path fillRule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+          </svg>
+        </Link>
+      </section>
 
       {/* 6. 訪問記録（全件・編集可能） */}
       <section id="visit-history" className="mb-10">
@@ -201,7 +173,7 @@ export default async function MyPage() {
 
       {/* 統計サマリー */}
       <p className="text-sm text-muted text-center pb-4">
-        累計 {visits.length}回訪問 · 今年 {thisYearVisits.length}回 · {uniqueMuseums}館
+        直近1年間の訪問 {lastYearVisits.length}回 · {uniqueMuseums}館
       </p>
 
     </div>

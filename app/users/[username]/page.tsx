@@ -36,7 +36,7 @@ export default async function UserPage({ params }: Props) {
   const [{ data: rawVisits }, { data: rawPublicReviews }] = await Promise.all([
     adminSupabase
       .from("visits")
-      .select("id, visited_date, created_at, exhibition:exhibitions(id, title, poster_image_url, museum:museums(name, prefecture))")
+      .select("id, visited_date, created_at, exhibition:exhibitions(id, title, poster_image_url, is_published, museum:museums(name, prefecture))")
       .eq("user_id", profile.id)
       .order("visited_date", { ascending: false, nullsFirst: false }),
     adminSupabase
@@ -45,7 +45,7 @@ export default async function UserPage({ params }: Props) {
       .eq("user_id", profile.id),
   ])
 
-  const visits = (rawVisits ?? []) as unknown as {
+  const visits = ((rawVisits ?? []) as unknown as {
     id: string
     visited_date: string | null
     created_at: string
@@ -53,9 +53,10 @@ export default async function UserPage({ params }: Props) {
       id: string
       title: string
       poster_image_url: string | null
+      is_published: boolean
       museum: { name: string; prefecture: string }
     } | null
-  }[]
+  }[]).filter(v => !v.exhibition || v.exhibition.is_published !== false)
 
   type ReviewRow = {
     id: string
@@ -99,26 +100,18 @@ export default async function UserPage({ params }: Props) {
       }
     })
 
-  const thisYear = new Date().getFullYear()
-  const thisYearVisits = visits.filter(
-    (v) => new Date(v.visited_date ?? v.created_at).getFullYear() === thisYear
+  const oneYearAgo = new Date()
+  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1)
+  const lastYearVisits = visits.filter(
+    (v) => new Date(v.visited_date ?? v.created_at) >= oneYearAgo
   )
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
-      <UserProfileSection profile={profile} />
-
-      {/* 訪問数サマリー */}
-      <div className="grid grid-cols-2 gap-3 mb-10">
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 text-center">
-          <p className="text-3xl font-bold text-gray-900">{visits.length}</p>
-          <p className="text-xs text-gray-500 mt-1">累計訪問</p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl px-4 py-4 text-center">
-          <p className="text-3xl font-bold text-gray-900">{thisYearVisits.length}</p>
-          <p className="text-xs text-gray-500 mt-1">今年の訪問</p>
-        </div>
-      </div>
+      <UserProfileSection
+        profile={profile}
+        lastYearVisits={lastYearVisits.length}
+      />
 
       {/* 訪問記録（公開のみ） */}
       <section>

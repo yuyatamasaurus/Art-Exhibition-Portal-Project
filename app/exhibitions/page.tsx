@@ -4,12 +4,7 @@ import ExhibitionFilters from "@/components/exhibitions/ExhibitionFilters"
 import ExhibitionGrid from "@/components/exhibitions/ExhibitionGrid"
 import type { Exhibition, ExhibitionStatus } from "@/types/database"
 import type { Metadata } from "next"
-
-function computeStatus(startDate: string, endDate: string, today: string): ExhibitionStatus {
-  if (endDate < today) return "ended"
-  if (startDate > today) return "upcoming"
-  return "ongoing"
-}
+import { computeStatus } from "@/lib/exhibitions"
 
 export const metadata: Metadata = { title: "展覧会を探す" }
 
@@ -75,6 +70,7 @@ export default async function ExhibitionsPage({
     const { data: museumsForPref } = await supabase
       .from("museums")
       .select("id")
+      .eq("is_published", true)
       .in("prefecture", prefList)
     museumIdFilter = (museumsForPref ?? []).map((m: { id: string }) => m.id)
   }
@@ -92,6 +88,7 @@ export default async function ExhibitionsPage({
     const { data: kwMuseums } = await supabase
       .from("museums")
       .select("id")
+      .eq("is_published", true)
       .ilike("name", `%${q}%`)
     kwMuseumIds = (kwMuseums ?? []).map((m: { id: string }) => m.id)
   }
@@ -104,6 +101,7 @@ export default async function ExhibitionsPage({
     let query = supabase
       .from("exhibitions")
       .select("*, museum:museums(*), tags:exhibition_tags(tag:tags(*))")
+      .eq("is_published", true)
       .order("start_date", { ascending: true })
 
     if (museumIdFilter !== null) {
@@ -173,9 +171,12 @@ export default async function ExhibitionsPage({
           </span>
           <Link
             href="/museums/map"
-            className="text-xs px-3 py-1.5 rounded-md text-warm-muted hover:text-foreground transition-colors"
+            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-md text-warm-muted hover:text-foreground transition-colors"
           >
-            🗺 地図
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5">
+              <path fillRule="evenodd" d="m9.69 18.933.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 0 0 .281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 15.57 17 13.162 17 10a7 7 0 1 0-14 0c0 3.162 1.698 5.57 3.354 7.185a13.46 13.46 0 0 0 2.274 1.765 11.369 11.369 0 0 0 1.02.56l.018.008.006.003ZM10 11.25a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z" clipRule="evenodd" />
+            </svg>
+            地図
           </Link>
         </div>
       </div>

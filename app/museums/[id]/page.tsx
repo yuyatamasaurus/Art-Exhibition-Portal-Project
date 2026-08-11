@@ -15,7 +15,7 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params
   const supabase = await createClient()
-  const { data } = await supabase.from("museums").select("name").eq("id", id).single()
+  const { data } = await supabase.from("museums").select("name").eq("id", id).eq("is_published", true).single()
   return { title: data?.name ?? "美術館詳細" }
 }
 
@@ -29,6 +29,7 @@ export default async function MuseumDetailPage({ params }: Props) {
     .from("museums")
     .select("*")
     .eq("id", id)
+    .eq("is_published", true)
     .single()
 
   if (!rawMuseum) notFound()
@@ -49,6 +50,7 @@ export default async function MuseumDetailPage({ params }: Props) {
     .from("exhibitions")
     .select("*, museum:museums(*), tags:exhibition_tags(tag:tags(*))")
     .eq("museum_id", id)
+    .eq("is_published", true)
     .order("start_date", { ascending: false })
 
   // status を日付から動的に計算し、開催中 → 開催予定 → 終了 の順に並べ替え
@@ -87,63 +89,64 @@ export default async function MuseumDetailPage({ params }: Props) {
         { label: museum.name },
       ]} />
 
-      {/* 名称 + 基本情報（左）/ 画像（右）の2カラムレイアウト */}
-      <div className={`mb-6 ${museum.image_url ? "grid grid-cols-1 sm:grid-cols-2 gap-6 items-start" : ""}`}>
+      {/* 名称 + 基本情報（左）/ 画像（右）の2カラムレイアウト
+          items-stretch（デフォルト）で両カラムを同じ高さに揃え、画像は h-full で追随する */}
+      <div className={`mb-6 ${museum.image_url ? "grid grid-cols-1 sm:grid-cols-2 gap-6" : ""}`}>
         <div>
           {/* 名称 + フォローボタン */}
           <div className="flex items-center justify-between gap-3 mb-1">
-            <h1 className="text-2xl font-bold text-gray-900">{museum.name}</h1>
+            <h1 className="text-2xl font-bold text-ink">{museum.name}</h1>
             <MuseumFollowButton museumId={museum.id} initialFollowing={isFollowing} userId={user?.id ?? null} />
           </div>
           {museum.name_kana && (
-            <p className="text-sm text-gray-400 mb-4">{museum.name_kana}</p>
+            <p className="text-sm text-muted mb-4">{museum.name_kana}</p>
           )}
 
           {/* 基本情報 */}
           <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3 text-sm">
             {museum.address && (
               <div className="flex gap-4">
-                <span className="text-gray-400 w-20 shrink-0">住所</span>
-                <span className="text-gray-700">{museum.address}</span>
+                <span className="text-muted w-20 shrink-0">住所</span>
+                <span className="text-foreground">{museum.address}</span>
               </div>
             )}
             {museum.phone && (
               <div className="flex gap-4">
-                <span className="text-gray-400 w-20 shrink-0">電話番号</span>
-                <span className="text-gray-700">{museum.phone}</span>
+                <span className="text-muted w-20 shrink-0">電話番号</span>
+                <span className="text-foreground">{museum.phone}</span>
+              </div>
+            )}
+            {museum.opening_hours && (
+              <div className="flex gap-4">
+                <span className="text-muted w-20 shrink-0">営業時間</span>
+                <pre className="text-foreground text-sm whitespace-pre-wrap font-sans leading-relaxed">
+                  {museum.opening_hours}
+                </pre>
               </div>
             )}
             {museum.url && (
               <div className="flex gap-4">
-                <span className="text-gray-400 w-20 shrink-0">公式サイト</span>
+                <span className="text-muted w-20 shrink-0">公式サイト</span>
                 <a
                   href={museum.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline break-all"
+                  className="inline-flex items-center gap-1 text-navy hover:underline break-all"
                 >
                   {museum.url}
                 </a>
               </div>
             )}
-            {museum.opening_hours && (
-              <div className="flex gap-4">
-                <span className="text-gray-400 w-20 shrink-0">営業時間</span>
-                <pre className="text-gray-700 text-sm whitespace-pre-wrap font-sans leading-relaxed">
-                  {museum.opening_hours}
-                </pre>
-              </div>
-            )}
           </div>
         </div>
 
-        {/* 画像（右カラム） */}
+        {/* 画像（右カラム）- h-full で左カラム（基本情報）の高さに追随して下端を揃える */}
         {museum.image_url && (
-          <div className="rounded-xl overflow-hidden border border-gray-200 sm:sticky sm:top-4">
+          <div className="rounded-xl overflow-hidden border border-gray-200 h-full min-h-56">
             <img
               src={museum.image_url}
               alt={museum.name}
-              className="w-full h-64 sm:h-80 object-cover"
+              className="w-full h-full object-cover"
             />
           </div>
         )}
@@ -159,10 +162,10 @@ export default async function MuseumDetailPage({ params }: Props) {
             if (!header || !body) return null
             return (
               <div key={i}>
-                <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide mb-1">
+                <h2 className="text-sm font-bold text-muted uppercase tracking-wide mb-1">
                   {header[1]}
                 </h2>
-                <p className="text-gray-700 text-sm leading-relaxed whitespace-pre-wrap">{body}</p>
+                <p className="text-foreground text-sm leading-relaxed whitespace-pre-wrap">{body}</p>
               </div>
             )
           })}
@@ -181,7 +184,7 @@ export default async function MuseumDetailPage({ params }: Props) {
         </section>
       )}
 
-      {/* Google Maps */}
+      {/* アクセス（地図） */}
       {mapsEmbedUrl && (
         <section className="mb-8">
           <h2 className="font-bold text-lg mb-4">アクセス</h2>
@@ -197,9 +200,6 @@ export default async function MuseumDetailPage({ params }: Props) {
               title={`${museum.name}の地図`}
             />
           </div>
-          {museum.address && (
-            <p className="text-xs text-gray-400 mt-2">{museum.address}</p>
-          )}
         </section>
       )}
 
@@ -215,8 +215,8 @@ export default async function MuseumDetailPage({ params }: Props) {
                 className="flex items-center justify-between bg-white border border-gray-200 rounded-xl px-4 py-3 hover:shadow-sm transition-shadow"
               >
                 <div>
-                  <p className="text-sm font-medium text-gray-700">{e.title}</p>
-                  <p className="text-xs text-gray-400">{e.start_date} ～ {e.end_date}</p>
+                  <p className="text-sm font-medium text-foreground">{e.title}</p>
+                  <p className="text-xs text-muted">{e.start_date} ～ {e.end_date}</p>
                 </div>
                 <ExhibitionStatusBadge status={e.status} />
               </Link>
@@ -226,7 +226,7 @@ export default async function MuseumDetailPage({ params }: Props) {
       )}
 
       {exhibitions.length === 0 && (
-        <p className="text-gray-400 text-sm">この美術館の展覧会はまだ登録されていません。</p>
+        <p className="text-muted text-sm">この美術館の展覧会はまだ登録されていません。</p>
       )}
     </div>
   )

@@ -8,6 +8,7 @@ import ExhibitionCard from "@/components/exhibitions/ExhibitionCard"
 import Breadcrumb from "@/components/ui/Breadcrumb"
 import ShareButtons from "@/components/exhibitions/ShareButtons"
 import type { Exhibition, Visit, Wishlist, Review, ExhibitionStatus } from "@/types/database"
+import { computeStatus } from "@/lib/exhibitions"
 
 interface ExhibitionWithJoins extends Omit<Exhibition, "museum" | "tags"> {
   museum: { id: string; name: string; prefecture: string; address: string | null; url: string | null } | null
@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .from("exhibitions")
     .select("title, description, poster_image_url, start_date, end_date, museum:museums(name, prefecture)")
     .eq("id", id)
+    .eq("is_published", true)
     .single()
 
   if (!data) return { title: "展覧会詳細" }
@@ -65,6 +67,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
     .from("exhibitions")
     .select("*, museum:museums(*), tags:exhibition_tags(tag:tags(*))")
     .eq("id", id)
+    .eq("is_published", true)
     .single()
 
   if (!rawExhibition) notFound()
@@ -72,9 +75,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
 
   // status を日付から動的に計算
   const today = new Date().toISOString().split("T")[0]
-  const computedStatus: ExhibitionStatus =
-    exhibition.end_date < today ? "ended" :
-    exhibition.start_date > today ? "upcoming" : "ongoing"
+  const computedStatus: ExhibitionStatus = computeStatus(exhibition.start_date, exhibition.end_date, today)
 
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -109,6 +110,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
     supabase
       .from("exhibitions")
       .select("*, museum:museums(*)")
+      .eq("is_published", true)
       .eq("museum_id", exhibition.museum_id)
       .neq("id", id)
       .gte("end_date", today)
@@ -116,7 +118,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
       .limit(4),
     // 近くの美術館IDを取得（同都道府県、別美術館）
     exhibition.museum
-      ? supabase.from("museums").select("id").eq("prefecture", exhibition.museum.prefecture).neq("id", exhibition.museum.id)
+      ? supabase.from("museums").select("id").eq("is_published", true).eq("prefecture", exhibition.museum.prefecture).neq("id", exhibition.museum.id)
       : { data: [] as { id: string }[] },
     // 訪問者数カウント
     supabase.from("visits").select("*", { count: "exact", head: true }).eq("exhibition_id", id),
@@ -129,6 +131,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
     const { data } = await supabase
       .from("exhibitions")
       .select("*, museum:museums(*)")
+      .eq("is_published", true)
       .in("museum_id", nearbyMuseumIds)
       .gte("end_date", today)
       .order("wishlist_count", { ascending: false })
@@ -179,7 +182,7 @@ export default async function ExhibitionDetailPage({ params }: Props) {
 
       {/* ポスター画像 */}
       {exhibition.poster_image_url && (
-        <div className="mb-8 flex justify-center">
+        <div className="mb-3 flex justify-center">
           <img
             src={exhibition.poster_image_url}
             alt={`${exhibition.title} チラシ`}

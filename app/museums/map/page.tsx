@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import type { Metadata } from "next"
 import MuseumMapView from "@/components/museums/MuseumMapView"
 import type { MapMuseum } from "@/components/museums/MuseumMapView"
+import { computeStatus } from "@/lib/exhibitions"
 
 export const metadata: Metadata = { title: "美術館マップ" }
 
@@ -15,11 +16,13 @@ export default async function MuseumMapPage() {
     supabase
       .from("museums")
       .select("id, name, prefecture, city, address, latitude, longitude")
+      .eq("is_published", true)
       .not("latitude", "is", null)
       .not("longitude", "is", null),
     supabase
       .from("exhibitions")
       .select("id, title, start_date, end_date, museum_id")
+      .eq("is_published", true)
       .gte("end_date", today)   // 終了日が今日以降（終了していない）
       .order("end_date"),
   ])
@@ -37,7 +40,7 @@ export default async function MuseumMapPage() {
       .map((e) => ({
         id: e.id,
         title: e.title,
-        status: e.start_date <= today ? "ongoing" : "upcoming",
+        status: computeStatus(e.start_date, e.end_date, today),
         start_date: e.start_date,
         end_date: e.end_date,
       })),
